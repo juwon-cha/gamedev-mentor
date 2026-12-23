@@ -1,5 +1,6 @@
 'use strict';
-/* 학습 진도·오답 메모·작성 중인 답안을 이 기기의 localStorage에 보관하고, JSON으로 백업/복원합니다. */
+/* 학습 진도·오답 메모·작성 중인 답안을 이 기기의 localStorage에 보관하고, JSON으로 백업/복원합니다.
+   Claude 아티팩트 안에서는 js/sync.js가 같은 기록을 계정에도 저장합니다. 그때 어느 쪽이 새것인지는 at(고친 시각)으로 가립니다. */
 const Storage = (() => {
   const KEY = 'gdm2.progress';
   const UI_KEY = 'gdm2.ui';
@@ -7,7 +8,7 @@ const Storage = (() => {
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
   let progress = read(KEY, {});
-  const blank = () => ({ status: '', memo: '', draft: '', reveal: { hints: 0, follow: 0, solution: false }, misses: 0, lastReviewed: '', due: '', step: 0, stepBefore: 0, rubric: null, judge: null, firstRated: '', quiz: null, stage: 0, passed: [], drafts: {} });
+  const blank = () => ({ status: '', memo: '', draft: '', reveal: { hints: 0, follow: 0, solution: false }, misses: 0, lastReviewed: '', due: '', step: 0, stepBefore: 0, rubric: null, judge: null, firstRated: '', quiz: null, stage: 0, passed: [], drafts: {}, coach: null, at: 0 });
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const today = () => ymd(new Date());
   const isYmd = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s));
@@ -27,9 +28,11 @@ const Storage = (() => {
     return e ? withDue({ ...blank(), ...e, reveal: { ...blank().reveal, ...(e.reveal || {}) } }) : blank();
   }
   function update(id, patch) {
-    const next = { ...get(id), ...patch };
+    const next = { ...get(id), ...patch, at: Date.now() };
     progress[id] = next;
-    return write(KEY, progress) ? next : null;
+    const ok = write(KEY, progress);
+    if (typeof Sync !== 'undefined') Sync.touch(id);
+    return ok || (typeof Sync !== 'undefined' && Sync.active()) ? next : null;
   }
   /* 자가 평가: review(어려움) / unsure(애매함) / done(완벽 이해). 다음 복습 날짜(due)도 함께 정합니다.
      step은 이어서 맞힌 횟수, stepBefore는 오늘 처음 평가하기 전의 step입니다. 같은 날 평가를 고치거나
@@ -59,12 +62,24 @@ const Storage = (() => {
     for (const [id, e] of Object.entries(j.progress)) {
       if (!e || typeof e !== 'object') continue;
       const cur = progress[id];
-      if (!cur || String(e.lastReviewed || '') >= String(cur.lastReviewed || '')) { progress[id] = { ...blank(), ...e }; n++; }
+      if (!cur || String(e.lastReviewed || '') >= String(cur.lastReviewed || '')) { progress[id] = { ...blank(), ...e, at: Date.now() }; n++; if (typeof Sync !== 'undefined') Sync.touch(id); }
     }
     write(KEY, progress);
     return n;
   }
-  function clear() { progress = {}; write(KEY, progress); }
+  /* 지운 기록은 빈 기록으로 남깁니다. 그래야 다른 기기에 남아 있던 옛 기록이 계정으로 되살아나지 않습니다. */
+  function clear() {
+    const now = Date.now(), next = {};
+    for (const id of Object.keys(progress)) { next[id] = { at: now }; }
+    progress = next; write(KEY, progress);
+    if (typeof Sync !== 'undefined') Object.keys(next).forEach(id => Sync.touch(id, 0));
+  }
+  /* 계정에서 온 기록이 더 새것이면 받아들입니다. 받아들였으면 true */
+  function applyRemote(id, e) {
+    if (!e || typeof e !== 'object' || (Number(e.at) || 0) <= (Number((progress[id] || {}).at) || 0)) return false;
+    progress[id] = JSON.parse(JSON.stringify(e)); write(KEY, progress);
+    return true;
+  }
 
-  return { get, update, rate, all, ui, exportJson, importJson, clear, today, isDue };
+  return { get, update, rate, all, ui, exportJson, importJson, clear, applyRemote, today, isDue };
 })();

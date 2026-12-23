@@ -8,13 +8,16 @@
 
 - 오늘 할 일(첫 화면): 오늘 복습할 문제와 새 문제 3개를 순서대로 보여 주고 "시작하기"로 바로 시작. 10주 학습 계획과 심화 4단계의 진행 상황도 함께 표시
 - 기초 과정: 개념 퀴즈 27세트(216문항, 고르면 바로 이유 표시)와 단계별 코딩 84개(준비 퀴즈 → 빈칸 채우기 → 힌트 보고 쓰기 → 백지에서 쓰기, 같은 테스트로 실행 채점). C#·벡터·회전·구면 이동·Unity·셰이더·렌더링 파이프라인·C++·디버깅·테스트·협업·네트워크 기초를 다룸
-- 실전 문제(트랙 1~10)에는 먼저 풀 기초 단원을 표시
+- 중간 단계 200개: 실전 문제 하나를 작은 함수 두세 개로 나눈 연습(트랙마다 20개, 쉬움 70 · 보통 71 · 어려움 59). 형식은 단계별 코딩과 같고, 다 풀면 해당 실전 문제로 이어짐
+- 실전 문제(트랙 1~10)에는 먼저 풀 기초 단원과 중간 단계를 표시
 - 트랙 10개: C#·GC, C++·메모리, 게임 알고리즘, Unity·아키텍처, 자료구조·알고리즘 기초, 게임 수학, CS 기초(OS·동시성), 네트워크·멀티플레이, 그래픽스·렌더링, 디자인 패턴
 - 실전 모드 4개: 과외·개념, 압박 면접(꼬리질문 3단계), 디버깅, 실전 구현
 - 트랙·모드·난이도·상태·태그 필터, 검색, 랜덤 문제 뽑기
 - 단계별 열기: 힌트 1 → 2 → 3 → 정답 해설 & 공식 채점표(확인 후 공개), 꼬리질문은 의도와 모범 답변을 따로 숨김
 - 열어 본 힌트·꼬리질문은 제목을 눌러 접고 펼 수 있고, 다른 문제를 봤다가 돌아오면 접힌 채로 보임(몇 단계까지 열었는지는 저장). "힌트 기록 초기화"·"꼬리질문 기록 초기화"로 처음 상태로 되돌림
 - 실행 채점: 순수 C#/C++ 문제는 숨은 테스트를 붙여 Compiler Explorer에서 실제로 컴파일·실행하고 테스트별 통과/실패를 표시 (Unity API 문제는 대상 아님)
+- 페이지 안 채점(선택): `fw/` 폴더를 함께 올리면 C# 문제를 외부 서비스 없이 브라우저 안에서 컴파일·실행. 만드는 방법은 [tools/csrun/README.md](tools/csrun/README.md)
+- Claude 아티팩트로 올렸을 때만 켜지는 기능: Claude가 공식 채점표로 답안을 채점하고 막힌 곳의 힌트를 줌(답 코드는 써 주지 않음), 실행할 수 없는 문제는 Claude가 코드를 읽고 판정, 학습 기록을 계정에 저장해 기기 사이에 맞춤
 - 공식 채점표: 100점 만점 자가 채점, 치명적 감점, 등급 자동 산출(Pass 85+ / Borderline 60~84 / Retry ~59)
 - 검증 출처 배지와 검증 자료 라이브러리: 문제와 채점 항목마다 근거 문서로 바로 이동
 - 코드 에디터: 줄 번호, Tab 4칸, 자동 임시저장, 초기 코드 불러오기, 온라인 컴파일러 바로가기
@@ -34,18 +37,25 @@ js/learn.js          오늘 할 일, 학습 계획, 기초 퀴즈, 단계별 코
 js/app.js            상태 관리, 필터, 문제 렌더링
 js/editor.js         코드 에디터
 js/rubric.js         자가 채점표(배점 합산, 치명적 감점, 등급)
-js/judge.js          실행 채점(숨은 테스트 실행, 결과 파싱)
+js/judge.js          실행 채점(채점 방식 선택: 브라우저 안 실행 / Compiler Explorer / Claude 판정, 결과 파싱)
+js/runner.js         브라우저 안 C# 실행(작업 스레드 cs-worker.js, fw/ 폴더가 있을 때만)
+js/platform.js       실행 환경 구분(일반 웹 / Claude 아티팩트), 확인 대화상자
+js/coach.js          Claude 채점·힌트(아티팩트 전용)
+js/sync.js           학습 기록을 계정에 저장(아티팩트 전용)
+js/selftest.js       자가 진단(아티팩트 전용)
 js/storage.js        학습 진도·오답노트 저장, JSON 백업/복원
 js/promptBuilder.js  AI 리뷰 프롬프트, 새 문제 JSON 프롬프트
 data/sources.json    검증 자료 레지스트리
 data/tracks.json     트랙 목록
 data/plan.json       학습 계획(주차별 문제 id)과 트랙별 선행 단원
-data/basics.json     기초 과정 (tools/basics/에서 자동 생성, 직접 고치지 않음)
+data/basics.json     기초 과정과 중간 단계 (tools/basics/에서 자동 생성, 직접 고치지 않음)
+data/norun.json      브라우저 안 실행에서 빼는 문제 id
 data/track1_csharp.json
 data/track2_cpp.json
 data/track3_algo.json
 data/track4_unity.json … track10_patterns.json
-tools/basics/        기초 퀴즈·단계별 코딩의 원본
+tools/basics/        기초 퀴즈·단계별 코딩·중간 단계(bridge-*.js)의 원본
+tools/csrun/         브라우저 안 C# 실행기(fw/) 만들기 (.NET 8 SDK)
 tools/build-basics.js data/basics.json 생성, 형식과 plan.json의 문제 id 검사 (Node 18+)
 tools/check-tests.js 숨은 테스트 검증 스크립트 (Node 18+)
 tools/validate-data.js 스키마·배점·출처 id 검사 (Node 18+)
@@ -143,7 +153,7 @@ node tools/check-tests.js data/track3_algo.json
 
 ## 데이터 보관
 
-학습 진도, 오답 메모, 작성 중인 답안은 각 기기의 브라우저(localStorage)에만 저장됩니다. 기기를 옮길 때는 오답노트 탭에서 JSON으로 내보내고 불러옵니다.
+학습 진도, 오답 메모, 작성 중인 답안은 각 기기의 브라우저(localStorage)에만 저장됩니다. 기기를 옮길 때는 오답노트 탭에서 JSON으로 내보내고 불러옵니다. Claude 아티팩트로 올린 경우에는 보는 사람의 계정에도 저장되어 기기 사이에 맞춰집니다.
 
 ## 로컬 실행
 

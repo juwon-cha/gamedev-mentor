@@ -22,6 +22,7 @@ GameDev Mentor의 문제를 어떻게 만들고 검증했는지 남긴 문서입
 - [트랙 8](reviews/track8.md)
 - [트랙 9](reviews/track9.md)
 - [트랙 10](reviews/track10.md)
+- [중간 단계](reviews/bridge.md)
 
 자동 생성 문서는 데이터가 바뀌면 다시 만듭니다. 배포 스크립트도 배포할 때마다 다시 만듭니다.
 
