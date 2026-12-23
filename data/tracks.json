@@ -1,6 +1,7 @@
 {
   "note": "트랙 목록. 새 트랙은 문제 파일을 data/에 두고 여기에 한 줄 추가합니다.",
   "tracks": [
+    { "id": "basics", "short": "기초 과정", "file": "./data/basics.json", "language": "csharp", "tagPrefix": "Basic_" },
     { "id": "track1", "short": "트랙1: C#·GC", "file": "./data/track1_csharp.json", "language": "csharp", "tagPrefix": "CSharp_" },
     { "id": "track2", "short": "트랙2: C++·메모리", "file": "./data/track2_cpp.json", "language": "cpp", "tagPrefix": "Cpp_" },
     { "id": "track3", "short": "트랙3: 게임 알고리즘", "file": "./data/track3_algo.json", "language": "csharp", "tagPrefix": "Algo_" },

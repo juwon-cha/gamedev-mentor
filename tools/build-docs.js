@@ -8,7 +8,7 @@ const dataDir = path.join(root, 'data'), docsDir = path.join(root, 'docs');
 const readJson = p => JSON.parse(fs.readFileSync(p, 'utf8'));
 const registry = readJson(path.join(dataDir, 'sources.json')).sources;
 const trackList = readJson(path.join(dataDir, 'tracks.json')).tracks;
-const MODE = { tutoring: '과외·개념', interview: '압박 면접', debugging: '디버깅', implementation: '실전 구현' };
+const MODE = { quiz: '기초 퀴즈', drill: '단계별 코딩', tutoring: '과외·개념', interview: '압박 면접', debugging: '디버깅', implementation: '실전 구현' };
 const DIFF = { Easy: '쉬움', Medium: '보통', Hard: '어려움' };
 const LEVEL = { executed: '실행 검증', reviewed: '문서 대조' };
 const Q = '\u0060';

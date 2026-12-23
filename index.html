@@ -18,49 +18,44 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="./css/style.css">
 </head>
-<body data-view="study" data-mpane="list">
+<body data-view="home" data-mpane="list">
 <header class="top">
   <div class="top-in">
     <button class="icon-btn only-tablet" id="btn-drawer" aria-label="문제 목록 열기">☰ 목록</button>
     <a class="brand" href="./" id="brand"><span class="brand-mark" aria-hidden="true">&gt;_</span>GameDev Mentor</a>
     <nav class="tabs hide-mobile" aria-label="화면 전환">
+      <button class="tab" data-view="home">오늘 할 일</button>
       <button class="tab" data-view="study">문제</button>
       <button class="tab" data-view="notes">오답노트<span class="due-count num" hidden></span></button>
       <button class="tab" data-view="library">검증 자료</button>
     </nav>
     <div class="top-tools">
-      <button class="icon-btn" id="btn-new-problem">+ 검증 자료 기반 새 문제 프롬프트</button>
       <button class="icon-btn" id="btn-theme" aria-label="다크/라이트 전환">☀</button>
     </div>
   </div>
 </header>
 
 <div class="shell" id="shell">
+  <!-- 첫 화면: 오늘 할 일과 학습 계획 (js/learn.js) -->
+  <section class="pane home-pane" id="pane-home" aria-label="오늘 할 일">
+    <div class="notes-in" id="home"></div>
+  </section>
+
   <!-- 문제 목록 · 필터 -->
   <aside class="pane list-pane" id="pane-list" aria-label="문제 목록">
-    <div class="filter">
-      <span class="filter-label">트랙</span>
-      <div class="chips" id="f-track"></div>
-    </div>
-    <div class="filter">
-      <span class="filter-label">모드</span>
-      <div class="chips" id="f-mode"></div>
-    </div>
-    <div class="filter">
-      <span class="filter-label">난이도</span>
-      <div class="chips" id="f-diff"></div>
-    </div>
-    <div class="filter">
-      <span class="filter-label">상태</span>
-      <div class="chips" id="f-status"></div>
-    </div>
-    <div class="filter-row">
+    <label class="sr-only" for="f-q">검색</label>
+    <input id="f-q" type="search" placeholder="키워드 검색 (본문 포함)" autocomplete="off">
+    <details class="filters">
+      <summary id="filter-sum">필터</summary>
+      <div class="filter"><span class="filter-label">상태</span><div class="chips" id="f-status"></div></div>
+      <div class="filter"><span class="filter-label">종류</span><div class="chips" id="f-mode"></div></div>
+      <div class="filter"><span class="filter-label">트랙</span><div class="chips" id="f-track"></div></div>
+      <div class="filter"><span class="filter-label">난이도</span><div class="chips" id="f-diff"></div></div>
       <label class="sr-only" for="f-tag">취약 태그</label>
       <select id="f-tag"><option value="">모든 태그</option></select>
-      <label class="sr-only" for="f-q">검색</label>
-      <input id="f-q" type="search" placeholder="키워드 검색 (본문 포함)" autocomplete="off">
-    </div>
-    <button class="btn primary" id="btn-random">랜덤 문제 뽑기</button>
+    </details>
+    <button class="btn small" id="btn-filter-clear" type="button" hidden>필터 풀기</button>
+    <button class="btn" id="btn-random">랜덤 문제 뽑기</button>
     <p class="muted small" id="list-count"></p>
     <ul class="plist" id="problem-list"></ul>
   </aside>
@@ -110,8 +105,11 @@
           <textarea id="memo" rows="3" placeholder="예: 캡처 람다가 매 프레임 클로저를 할당한다는 걸 놓침"></textarea>
         </label>
       </div>
-      <button class="btn primary wide" id="btn-ai-review" type="button">내 코드 + 공식 채점표 복사해서 AI 시니어 리뷰받기</button>
+      <button class="btn primary wide" id="btn-next" type="button" data-next hidden>다음 할 일</button>
+      <div id="ai-help" class="stack">
+      <button class="btn wide" id="btn-ai-review" type="button">내 코드 + 공식 채점표 복사해서 AI 시니어 리뷰받기</button>
       <p class="muted small">문제 명세·공식 채점표·출처·내 답안을 하나의 리뷰 프롬프트로 묶어 복사합니다. 구독 중인 Gemini나 Claude 앱에 붙여넣으세요.</p>
+      </div>
     </div>
   </section>
 
@@ -143,6 +141,7 @@
     <div class="notes-in">
       <h1>검증 자료 라이브러리</h1>
       <p class="muted">문제와 채점표가 근거로 삼는 공식 문서·저장소입니다. 문제의 출처 배지와 채점 항목 옆 ID가 이 목록을 가리킵니다.</p>
+      <button class="btn" id="btn-new-problem" type="button">AI에게 새 문제 부탁하는 문장 만들기</button>
       <label class="sr-only" for="lib-q">자료 검색</label>
       <input id="lib-q" type="search" placeholder="자료 이름·ID·내용 검색" autocomplete="off">
       <div id="lib-list" class="stack"></div>
@@ -151,9 +150,10 @@
 </div>
 
 <nav class="bottom-nav" aria-label="하단 탭">
+  <button data-mnav="home"><span aria-hidden="true">⌂</span>오늘</button>
   <button data-mnav="problem"><span aria-hidden="true">☰</span>문제</button>
   <button data-mnav="work"><span aria-hidden="true">✎</span>풀이·코드</button>
-  <button data-mnav="notes"><span aria-hidden="true">✓</span>채점·오답노트<span class="due-count num" hidden></span></button>
+  <button data-mnav="notes"><span aria-hidden="true">✓</span>오답노트<span class="due-count num" hidden></span></button>
 </nav>
 
 <dialog id="dlg-new">
@@ -185,6 +185,7 @@
 <script src="./js/rubric.js"></script>
 <script src="./js/judge.js"></script>
 <script src="./js/promptBuilder.js"></script>
+<script src="./js/learn.js"></script>
 <script src="./js/app.js"></script>
 </body>
 </html>

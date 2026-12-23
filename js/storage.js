@@ -7,7 +7,7 @@ const Storage = (() => {
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
   let progress = read(KEY, {});
-  const blank = () => ({ status: '', memo: '', draft: '', reveal: { hints: 0, follow: 0, solution: false }, misses: 0, lastReviewed: '', due: '', step: 0, stepBefore: 0, rubric: null, judge: null });
+  const blank = () => ({ status: '', memo: '', draft: '', reveal: { hints: 0, follow: 0, solution: false }, misses: 0, lastReviewed: '', due: '', step: 0, stepBefore: 0, rubric: null, judge: null, firstRated: '', quiz: null, stage: 0, passed: [], drafts: {} });
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const today = () => ymd(new Date());
   const isYmd = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s));
@@ -40,7 +40,7 @@ const Storage = (() => {
     const done = status === 'done';
     const days = done ? DAYS.done[Math.min(before, DAYS.done.length - 1)] : DAYS[status];
     return update(id, {
-      status, lastReviewed: now, misses: cur.misses + (done ? 0 : 1),
+      status, lastReviewed: now, firstRated: cur.status ? cur.firstRated : now, misses: cur.misses + (done ? 0 : 1),
       due: addDays(now, days), step: done ? Math.min(before + 1, DAYS.done.length) : 0, stepBefore: before,
     });
   }

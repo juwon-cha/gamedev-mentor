@@ -4,6 +4,8 @@
 // ---------- 설정: 트랙 목록은 data/tracks.json에서 읽습니다 ----------
 let TRACKS = [];
 const MODES = [
+  { id: 'quiz', name: '기초 퀴즈' },
+  { id: 'drill', name: '단계별 코딩' },
   { id: 'tutoring', name: '과외·개념' },
   { id: 'interview', name: '압박 면접' },
   { id: 'debugging', name: '디버깅' },
@@ -17,6 +19,8 @@ const STATUSES = [
 ];
 const DIFFS = [{ id: 'Easy', name: '쉬움' }, { id: 'Medium', name: '보통' }, { id: 'Hard', name: '어려움' }];
 const diffName = d => ({ Easy: '쉬움', Medium: '보통', Hard: '어려움', Junior: '보통', Mid: '어려움' }[d] || d || '');
+// 트랙 1~10은 '쉬움'도 코드가 긴 실전 문제라서 기초 과정과 구분해 표시합니다.
+const levelName = p => (Learn.isBasic(p) ? '기초' : `실전 ${diffName(p.difficulty)}`);
 const STATUS_LABEL = { review: '복습 필요', unsure: '애매함', done: '완료' };
 const HINT_LABELS = ['힌트 1단계: 개념·반례', '힌트 2단계: 문제 지점 축소', '힌트 3단계: 의사코드·핵심 구조'];
 const RUNNERS = {
@@ -30,7 +34,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const trackOf = id => TRACKS.find(t => t.id === id) || { id, short: id };
 const modeName = id => (MODES.find(m => m.id === id) || { name: id }).name;
-const isCodeMode = p => (p.mode === 'debugging' || p.mode === 'implementation' || (p.mode === 'tutoring' && !!p.starterCode)) && p.language !== 'none';
+const isCodeMode = p => (p.mode === 'drill' || p.mode === 'debugging' || p.mode === 'implementation' || (p.mode === 'tutoring' && !!p.starterCode)) && p.language !== 'none';
 const safeUrl = u => (/^https?:\/\//i.test(String(u)) ? String(u) : '#');
 
 let toastTimer;
@@ -133,7 +137,7 @@ const state = {
   filters: Object.assign({ track: 'all', mode: 'all', diff: 'all', status: 'all', tag: '', q: '' }, (Storage.ui.get().filters) || {}),
   currentId: Storage.ui.get().currentId || null,
 };
-const saveUi = () => Storage.ui.set({ filters: state.filters, currentId: state.currentId });
+const saveUi = () => Storage.ui.set({ ...Storage.ui.get(), filters: state.filters, currentId: state.currentId });
 const current = () => state.problems.find(p => p.id === state.currentId) || null;
 const statusBucket = e => (e.status === 'done' ? 'done' : e.status ? 'review' : 'todo');
 
@@ -188,6 +192,7 @@ async function loadData() {
   if (TRACKS.length && state.pending.length === TRACKS.length) state.loadErrors.push('문제 파일을 하나도 읽지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.');
   TRACKS = TRACKS.filter(t => !t.failed);
   state.problems = results.flat().filter(p => p && p.id && p.title);
+  await Learn.load();
 }
 
 // ---------- 복습 날짜 ----------
@@ -217,6 +222,9 @@ function renderFilters() {
   const tags = [...new Set(state.problems.flatMap(p => p.tags || []))].sort();
   $('#f-tag').innerHTML = '<option value="">모든 태그</option>' + tags.map(t => `<option value="${esc(t)}" ${t === state.filters.tag ? 'selected' : ''}>${esc(t)}</option>`).join('');
   $('#f-q').value = state.filters.q;
+  const on = ['track', 'mode', 'diff', 'status'].filter(k => state.filters[k] !== 'all').length + (state.filters.tag ? 1 : 0);
+  $('#filter-sum').textContent = on ? `필터 ${on}개 적용 중` : '필터';
+  $('#btn-filter-clear').hidden = !on;
 }
 function renderList() {
   renderDueCount();
@@ -226,7 +234,7 @@ function renderList() {
     const e = Storage.get(p.id);
     return `<li><button type="button" class="pitem" data-open="${esc(p.id)}" aria-current="${p.id === state.currentId}">
       <span class="pitem-title"><i class="dot st-${statusBucket(e)}" title="${esc(STATUS_LABEL[e.status] || '미풀이')}"></i>${esc(p.title)}</span>
-      <span class="pitem-meta">${esc(trackOf(p.track).short.split(':')[0])} · ${esc(modeName(p.mode))} · ${esc(diffName(p.difficulty))}${Judge.can(p) ? ' · 실행 채점' + (e.judge && e.judge.total ? ` ${e.judge.passed}/${e.judge.total}` : '') : ''}${e.rubric ? ` · ${e.rubric.score}점` : ''}${e.status ? ` · <b class="${Storage.isDue(e) ? 'due' : 'later'}">${dueLabel(e)}</b>` : ''}</span>
+      <span class="pitem-meta">${esc(trackOf(p.track).short.split(':')[0])} · ${esc(modeName(p.mode))} · ${esc(levelName(p))}${Judge.can(p) ? ' · 실행 채점' + (e.judge && e.judge.total ? ` ${e.judge.passed}/${e.judge.total}` : '') : ''}${e.rubric ? ` · ${e.rubric.score}점` : ''}${e.status ? ` · <b class="${Storage.isDue(e) ? 'due' : 'later'}">${dueLabel(e)}</b>` : ''}</span>
     </button></li>`;
   }).join('') : `<li class="empty">${state.loadErrors.length ? state.loadErrors.map(esc).join('<br>') : state.filters.status === 'due' && !dueCount() ? '오늘 복습할 문제가 없습니다.' : '조건에 맞는 문제가 없습니다. 필터를 풀어 보세요.'}</li>`;
 }
@@ -275,17 +283,20 @@ function solutionHtml(p, e) {
 function renderProblem() {
   const p = current();
   $('#problem-empty').hidden = !!p; $('#problem').hidden = !p;
+  document.body.dataset.pmode = p ? p.mode : '';
   if (!p) return;
   const e = Storage.get(p.id);
+  if (Learn.isBasic(p)) { $('#problem').innerHTML = Learn.problemHtml(p, e); return; }
   $('#problem').innerHTML = `
     <button type="button" class="btn ghost small only-mobile" data-mnav="list">← 문제 목록</button>
     <header class="phead">
-      <div class="badges"><span class="badge">${esc(trackOf(p.track).short)}</span><span class="badge mode-${esc(p.mode)}">${esc(modeName(p.mode))}</span><span class="badge diff-${esc(p.difficulty || '')}">${esc(diffName(p.difficulty))}</span>${p.verified ? `<span class="badge st-done" title="${esc(p.verified.note || '')}">${p.verified.level === 'executed' ? '실행 검증됨' : '문서 대조 검수됨'}</span>` : ''}${e.status ? `<span class="badge st-${statusBucket(e)}">${esc(STATUS_LABEL[e.status])}</span>` : ''}</div>
+      <div class="badges"><span class="badge">${esc(trackOf(p.track).short)}</span><span class="badge mode-${esc(p.mode)}">${esc(modeName(p.mode))}</span><span class="badge diff-${esc(p.difficulty || '')}">${esc(levelName(p))}</span>${p.verified ? `<span class="badge st-done" title="${esc(p.verified.note || '')}">${p.verified.level === 'executed' ? '실행 검증됨' : '문서 대조 검수됨'}</span>` : ''}${e.status ? `<span class="badge st-${statusBucket(e)}">${esc(STATUS_LABEL[e.status])}</span>` : ''}</div>
       <h1>${esc(p.title)}</h1>
       <div class="tags">${(p.tags || []).map(t => `<button type="button" class="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>
       ${refsOf(p).length ? `<div class="srcs"><span class="muted small">검증 출처</span>${refsOf(p).map(id => { const s = srcOf(id); return s ? `<a class="src big" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.title)}</a>` : srcBadge(id); }).join('')}</div>` : ''}
       ${e.rubric ? `<div class="muted small">최근 채점 <b class="num">${e.rubric.score}점</b> · ${esc(Rubric.gradeOf(e.rubric.score).label)}</div>` : ''}
     </header>
+    ${e.status ? '' : Learn.prereqHtml(p)}
     ${Storage.isDue(e) ? `<div class="due-box"><p><b>${dueLabel(e)}</b> 해설을 보지 않고 다시 풀어 본 뒤 자가 평가를 누르세요.</p>${e.reveal.solution || e.reveal.hints || e.reveal.follow ? '<button type="button" class="btn small" data-reveal="reset">힌트·해설 가리기</button>' : ''}</div>` : ''}
     <section class="sec"><h3>${p.mode === 'interview' ? '면접 질문' : '시나리오'}</h3>${md(p.scenario)}</section>
     ${p.concept ? `<section class="sec concept"><h3>핵심 개념</h3>${md(p.concept)}</section>` : ''}
@@ -302,14 +313,18 @@ function renderProblem() {
 // ---------- rendering: 작성·풀이 ----------
 function renderWork() {
   const p = current();
-  $('#work-empty').hidden = !!p; $('#work').hidden = !p;
-  if (!p) return;
+  const drill = p && p.mode === 'drill', wait = !p || p.mode === 'quiz' || (drill && Learn.stageOf(Storage.get(p.id)) === 1);
+  $('#work-empty').hidden = !wait; $('#work').hidden = wait;
+  $('#work-empty').textContent = drill ? '준비 퀴즈를 풀고 다음 단계로 가면 여기에 코드를 씁니다.' : '문제를 고르면 여기에 코드 에디터와 답변 메모장이 열립니다.';
+  if (wait) return;
   const e = Storage.get(p.id), code = isCodeMode(p);
   $('#work-title').textContent = code ? '코드 에디터' : (p.mode === 'interview' ? '답변 초안 메모장' : '풀이 메모장');
   $('#work-lang').textContent = code ? (p.language === 'cpp' ? 'C++' : 'C#') : '메모';
   $('#btn-load-starter').hidden = !(code && p.starterCode);
+  $('#btn-load-starter').textContent = drill ? '처음 상태로 되돌리기' : '초기 코드 불러오기';
+  $('#ai-help').hidden = drill; $('#btn-next').hidden = !e.status;
   Editor.setMode(code, code ? '// 여기에 직접 작성하거나 IDE에서 짠 코드를 붙여넣으세요' : '핵심 키워드만이라도 먼저 적어 보세요. 꼬리질문을 열기 전에 내 답을 써 두는 것이 중요합니다.');
-  Editor.setValue(e.draft || (code && p.mode === 'debugging' ? p.starterCode : ''));
+  Editor.setValue(drill ? Learn.draft(p, e) : e.draft || (code && p.mode === 'debugging' ? p.starterCode : ''));
   $('#memo').value = e.memo || '';
   $('#save-state').textContent = e.draft ? '작성 내용 자동 저장됨' : '';
   $$('#rate [data-rate]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rate === e.status)));
@@ -393,20 +408,22 @@ function renderLibrary() {
 function setView(v) {
   document.body.dataset.view = v;
   $$('.tab[data-view]').forEach(t => t.setAttribute('aria-current', String(t.dataset.view === v)));
+  if (v === 'home') { Editor.flush(); Learn.renderHome(); }
   if (v === 'notes') renderNotes();
   if (v === 'library') renderLibrary();
   syncBottomNav();
 }
 function setMobilePane(pane) {
-  if (pane === 'notes') return setView('notes');
+  if (pane === 'notes' || pane === 'home') { setView(pane); return window.scrollTo(0, 0); }
   if (pane === 'problem' && !current()) pane = 'list';
   if (pane === 'work' && !current()) { toast('먼저 문제를 고르세요'); pane = 'list'; }
+  if (pane === 'work' && current().mode === 'quiz') pane = 'problem';
   document.body.dataset.mpane = pane;
   setView('study');
   window.scrollTo(0, 0);
 }
 function syncBottomNav() {
-  const b = document.body.dataset, active = b.view !== 'study' ? 'notes' : (b.mpane === 'work' ? 'work' : 'problem');
+  const b = document.body.dataset, active = b.view === 'home' ? 'home' : b.view !== 'study' ? 'notes' : (b.mpane === 'work' ? 'work' : 'problem');
   $$('.bottom-nav [data-mnav]').forEach(x => x.setAttribute('aria-current', String(x.dataset.mnav === active)));
 }
 function openProblem(id) {
@@ -436,9 +453,9 @@ function renderNpSources() {
   $('#np-sources').innerHTML = list.map(s => `<label class="pick"><input type="checkbox" value="${esc(s.id)}" id="np-src-${esc(s.id)}"><span>${esc(s.title)}</span></label>`).join('') || '<span class="muted small">이 트랙에 등록된 자료가 없습니다.</span>';
 }
 function openNewPrompt() {
-  $('#np-track').innerHTML = TRACKS.map(t => `<option value="${t.id}">${esc(t.short)}</option>`).join('');
-  $('#np-mode').innerHTML = MODES.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
-  const p = current(); if (p) { $('#np-track').value = p.track; $('#np-mode').value = p.mode; }
+  $('#np-track').innerHTML = TRACKS.filter(t => t.id !== 'basics').map(t => `<option value="${t.id}">${esc(t.short)}</option>`).join('');
+  $('#np-mode').innerHTML = MODES.filter(m => m.id !== 'quiz' && m.id !== 'drill').map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  const p = current(); if (p && !Learn.isBasic(p)) { $('#np-track').value = p.track; $('#np-mode').value = p.mode; }
   renderNpSources();
   $('#np-preview').value = newPromptText();
   $('#dlg-new').showModal();
@@ -455,7 +472,8 @@ document.addEventListener('toggle', e => {
 document.addEventListener('click', e => {
   const el = e.target.closest('button, a.btn, a.brand'); if (!el) return;
   const d = el.dataset;
-  if (d.view) return setView(d.view);
+  if (d.view) { setView(d.view); return window.scrollTo(0, 0); }
+  if (Learn.click(d)) return;
   if (d.mnav) return setMobilePane(d.mnav === 'problem' && document.body.dataset.view === 'study' && document.body.dataset.mpane === 'problem' ? 'list' : d.mnav);
   if (d.filter) { state.filters[d.filter] = d.value; saveUi(); renderFilters(); return renderList(); }
   if (d.open) return openProblem(d.open);
@@ -485,7 +503,8 @@ document.addEventListener('click', e => {
     return renderProblem();
   }
   switch (el.id) {
-    case 'brand': e.preventDefault(); return setMobilePane('list');
+    case 'brand': e.preventDefault(); return setMobilePane('home');
+    case 'btn-filter-clear': state.filters = { track: 'all', mode: 'all', diff: 'all', status: 'all', tag: '', q: state.filters.q }; saveUi(); renderFilters(); return renderList();
     case 'btn-theme': { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(t); try { localStorage.setItem('gdm.theme', t); } catch { /* ignore */ } return; }
     case 'btn-drawer': document.body.dataset.drawer = document.body.dataset.drawer === 'open' ? '' : 'open'; return;
     case 'btn-random': {
@@ -496,6 +515,10 @@ document.addEventListener('click', e => {
     }
     case 'btn-load-starter': {
       const p = current(); if (!p) return;
+      if (p.mode === 'drill') {
+        if (Editor.getValue() !== Learn.initial(p) && !confirm('작성한 내용을 지우고 처음 상태로 되돌릴까요?')) return;
+        Editor.setValue(Learn.initial(p)); return Editor.flush();
+      }
       if (Editor.getValue().trim() && Editor.getValue() !== p.starterCode && !confirm('작성한 내용을 지우고 초기 코드로 되돌릴까요?')) return;
       Editor.setValue(p.starterCode); Storage.update(p.id, { draft: p.starterCode }); return toast('초기 코드를 불러왔습니다');
     }
@@ -521,6 +544,7 @@ document.addEventListener('click', e => {
       const p = current(); if (!p || !Judge.can(p)) return;
       const code = Editor.getValue();
       if (!code.trim()) return toast('코드를 작성한 뒤 실행하세요');
+      if (p.mode === 'drill' && code.includes('____')) return toast('빈칸 ____ 을 모두 채운 뒤 실행하세요');
       Editor.flush();
       const btn = $('#btn-judge'), label = btn.textContent;
       btn.disabled = true; btn.textContent = '컴파일·실행 중…';
@@ -531,6 +555,7 @@ document.addEventListener('click', e => {
         btn.disabled = false; btn.textContent = label;
         $('#judge-result').innerHTML = Judge.render(r, { esc });
         renderList();
+        if (p.mode === 'drill') { if (r.status === 'done' && r.total && r.passed === r.total) Learn.judged(p); else if (r.status === 'done') toast(`테스트 ${r.total}개 중 ${r.passed}개 통과`); return; }
         if (r.status === 'done') toast(r.passed === r.total ? '모든 테스트를 통과했습니다. 채점표로 설계까지 점검해 보세요.' : `테스트 ${r.total}개 중 ${r.passed}개 통과`);
       });
     }
@@ -543,7 +568,7 @@ document.addEventListener('click', e => {
   }
 });
 $('#backdrop').addEventListener('click', () => { document.body.dataset.drawer = ''; });
-$('#f-tag').addEventListener('change', e => { state.filters.tag = e.target.value; saveUi(); renderList(); });
+$('#f-tag').addEventListener('change', e => { state.filters.tag = e.target.value; saveUi(); renderFilters(); renderList(); });
 $('#f-q').addEventListener('input', e => { state.filters.q = e.target.value; saveUi(); renderList(); });
 $('#memo').addEventListener('input', () => { const p = current(); if (p) Storage.update(p.id, { memo: $('#memo').value }); });
 ['np-track', 'np-mode', 'np-diff', 'np-topic', 'np-sources'].forEach(id => $('#' + id).addEventListener('input', () => { if (id === 'np-track') renderNpSources(); $('#np-preview').value = newPromptText(); }));
@@ -572,6 +597,7 @@ document.addEventListener('visibilitychange', () => {
   shownDay = Storage.today();
   Editor.flush(); renderList(); renderProblem(); renderWork();
   if (document.body.dataset.view === 'notes') renderNotes();
+  if (document.body.dataset.view === 'home') Learn.renderHome();
 });
 
 // ---------- boot ----------
@@ -581,13 +607,13 @@ document.addEventListener('visibilitychange', () => {
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   Editor.mount({
     textarea: $('#answer'), gutter: $('#gutter'), wrap: $('#editor'),
-    onSave: v => { const p = current(); if (!p) return; const ok = Storage.update(p.id, { draft: v }); $('#save-state').textContent = ok ? `자동 저장됨 ${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : '저장 공간이 부족해 저장하지 못했습니다'; },
+    onSave: v => { const p = current(); if (!p) return; if (p.mode === 'quiz') return; const ok = p.mode === 'drill' ? Learn.saveDraft(p, v) : Storage.update(p.id, { draft: v }); $('#save-state').textContent = ok ? `자동 저장됨 ${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : '저장 공간이 부족해 저장하지 못했습니다'; },
   });
   await loadData();
   if (!current()) state.currentId = null;
   if (state.filters.track !== 'all' && !TRACKS.some(t => t.id === state.filters.track)) state.filters.track = 'all';
   renderFilters(); renderList(); renderProblem(); renderWork();
   document.body.dataset.mpane = current() ? 'problem' : 'list';
-  setView('study');
+  setView('home');
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { /* 캐시 없이도 동작 */ });
 })();

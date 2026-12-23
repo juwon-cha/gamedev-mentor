@@ -60,6 +60,91 @@
 | `unity-pool` | [Unity Manual · Pooling and reusing objects](https://docs.unity3d.com/6000.0/Documentation/Manual/performance-reusable-code.html) | 공식 문서 | track4 | 4 — `t1-impl-generic-object-pool-zero-alloc`, `t10-debug-object-pool-bullets`, `t4-interview-damage-text-canvas-rebuild`, `t4-interview-prefab-instantiate-pooling` |
 | `unity-ui-opt` | [Unity · UI performance optimization tips](https://unity.com/how-to/unity-ui-optimization-tips) | 공식 가이드 | track4 | 1 — `t4-interview-damage-text-canvas-rebuild` |
 
+## 기초 과정 추가 자료 (`data/basics.json`의 `extraSources`, 80개)
+
+| id | 제목 | 종류 | 트랙 | 인용 문제 |
+|---|---|---|---|---|
+| `base-1` | [C# 산술 연산자](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/arithmetic-operators) | 트랙 추가 자료 | basics | 6 — `d-damage`, `d-hp-ratio`, `d-max-index`, `d-next-character`, `d-sum-score`, `q-cs-basic` |
+| `base-10` | [이벤트 구독과 해제](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/events/how-to-subscribe-to-and-unsubscribe-from-events) | 트랙 추가 자료 | basics | 3 — `d-damageable`, `d-score-event`, `q-cs-event` |
+| `base-11` | [C# 인터페이스](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/interfaces) | 트랙 추가 자료 | basics | 3 — `d-damageable`, `d-score-event`, `q-cs-event` |
+| `base-12` | [예외 처리 문](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/exception-handling-statements) | 트랙 추가 자료 | basics | 3 — `d-damageable`, `d-score-event`, `q-cs-event` |
+| `base-13` | [Vector3.normalized](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Vector3-normalized.html) | 트랙 추가 자료 | basics | 8 — `d-direction`, `d-length`, `d-move`, `d-nearest`, `d-normalize`, `d-planet-gravity`, `d-planet-up`, `q-vector` |
+| `base-14` | [Vector3.sqrMagnitude](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Vector3-sqrMagnitude.html) | 트랙 추가 자료 | basics | 8 — `d-direction`, `d-length`, `d-move`, `d-nearest`, `d-normalize`, `d-planet-gravity`, `d-planet-up`, `q-vector` |
+| `base-15` | [Vector3.magnitude](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Vector3-magnitude.html) | 트랙 추가 자료 | basics | 8 — `d-direction`, `d-length`, `d-move`, `d-nearest`, `d-normalize`, `d-planet-gravity`, `d-planet-up`, `q-vector` |
+| `base-16` | [Vector3.Dot](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Vector3.Dot.html) | 트랙 추가 자료 | basics | 8 — `d-camera-move`, `d-cross`, `d-dot`, `d-fov`, `d-in-front`, `d-project-plane`, `d-safe-forward`, `q-dot-cross` |
+| `base-17` | [Vector3.Cross](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Vector3.Cross.html) | 트랙 추가 자료 | basics | 8 — `d-camera-move`, `d-cross`, `d-dot`, `d-fov`, `d-in-front`, `d-project-plane`, `d-safe-forward`, `q-dot-cross` |
+| `base-18` | [Vector3.ProjectOnPlane](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Vector3.ProjectOnPlane.html) | 트랙 추가 자료 | basics | 8 — `d-camera-move`, `d-cross`, `d-dot`, `d-fov`, `d-in-front`, `d-project-plane`, `d-safe-forward`, `q-dot-cross` |
+| `base-19` | [Unity 회전과 방향](https://docs.unity3d.com/6000.0/Documentation/Manual/QuaternionAndEulerRotationsInUnity.html) | 트랙 추가 자료 | basics | 3 — `d-rotate-axis`, `d-yaw`, `q-rotation` |
+| `base-2` | [C# 부동 소수점 형식](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/floating-point-numeric-types) | 트랙 추가 자료 | basics | 6 — `d-damage`, `d-hp-ratio`, `d-max-index`, `d-next-character`, `d-sum-score`, `q-cs-basic` |
+| `base-20` | [Quaternion.LookRotation](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Quaternion.LookRotation.html) | 트랙 추가 자료 | basics | 3 — `d-rotate-axis`, `d-yaw`, `q-rotation` |
+| `base-21` | [Quaternion.AngleAxis](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Quaternion.AngleAxis.html) | 트랙 추가 자료 | basics | 3 — `d-rotate-axis`, `d-yaw`, `q-rotation` |
+| `base-22` | [이벤트 함수의 실행 순서](https://docs.unity3d.com/6000.0/Documentation/Manual/execution-order.html) | 트랙 추가 자료 | basics | 2 — `d-repeat-timer`, `q-unity-loop` |
+| `base-23` | [Time.deltaTime](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Time-deltaTime.html) | 트랙 추가 자료 | basics | 2 — `d-repeat-timer`, `q-unity-loop` |
+| `base-24` | [MonoBehaviour.FixedUpdate](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.FixedUpdate.html) | 트랙 추가 자료 | basics | 2 — `d-repeat-timer`, `q-unity-loop` |
+| `base-25` | [Rigidbody](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody.html) | 트랙 추가 자료 | basics | 1 — `q-physics` |
+| `base-26` | [Rigidbody.AddForce](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody.AddForce.html) | 트랙 추가 자료 | basics | 1 — `q-physics` |
+| `base-27` | [Collider.isTrigger](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Collider-isTrigger.html) | 트랙 추가 자료 | basics | 1 — `q-physics` |
+| `base-28` | [Mathf.Atan2](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Mathf.Atan2.html) | 트랙 추가 자료 | basics | 7 — `d-paint`, `d-snap`, `d-sphere-step`, `d-sphere-uv`, `d-uv-cell`, `d-weighted-ratio`, `q-sphere` |
+| `base-29` | [Mathf.Asin](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Mathf.Asin.html) | 트랙 추가 자료 | basics | 7 — `d-paint`, `d-snap`, `d-sphere-step`, `d-sphere-uv`, `d-uv-cell`, `d-weighted-ratio`, `q-sphere` |
+| `base-3` | [C# 불리언 논리 연산자](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/boolean-logical-operators) | 트랙 추가 자료 | basics | 6 — `d-damage`, `d-hp-ratio`, `d-max-index`, `d-next-character`, `d-sum-score`, `q-cs-basic` |
+| `base-30` | [Texture.wrapMode](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Texture-wrapMode.html) | 트랙 추가 자료 | basics | 7 — `d-paint`, `d-snap`, `d-sphere-step`, `d-sphere-uv`, `d-uv-cell`, `d-weighted-ratio`, `q-sphere` |
+| `base-31` | [Mathf.Lerp](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Mathf.Lerp.html) | 트랙 추가 자료 | basics | 6 — `d-damp`, `d-ease-out`, `d-inverse-lerp`, `d-lerp`, `d-smoothstep`, `q-interp` |
+| `base-32` | [Mathf.InverseLerp](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Mathf.InverseLerp.html) | 트랙 추가 자료 | basics | 6 — `d-damp`, `d-ease-out`, `d-inverse-lerp`, `d-lerp`, `d-smoothstep`, `q-interp` |
+| `base-33` | [HLSL smoothstep](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-smoothstep) | 트랙 추가 자료 | basics | 6 — `d-damp`, `d-ease-out`, `d-inverse-lerp`, `d-lerp`, `d-smoothstep`, `q-interp` |
+| `base-34` | [Direct3D 11 그래픽스 파이프라인](https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-graphics-pipeline) | 트랙 추가 자료 | basics | 1 — `q-render` |
+| `base-35` | [Direct3D 11 Output-Merger 단계](https://learn.microsoft.com/en-us/windows/win32/direct3d11/d3d10-graphics-programming-guide-output-merger-stage) | 트랙 추가 자료 | basics | 1 — `q-render` |
+| `base-36` | [Unity 드로우 콜 최적화 소개](https://docs.unity3d.com/6000.0/Documentation/Manual/optimizing-draw-calls.html) | 트랙 추가 자료 | basics | 9 — `d-chain-burst`, `d-circle-hit`, `d-distance-tier`, `d-frame-stats`, `d-grid-build`, `d-grid-cell`, `d-grid-near`, `q-perf`, `q-render` |
+| `base-37` | [HLSL lerp](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-lerp) | 트랙 추가 자료 | basics | 9 — `d-blinn-specular`, `d-edge-glow`, `d-fresnel`, `d-lambert`, `d-mix-color`, `d-rim`, `d-tonemap`, `d-toon`, `q-shader` |
+| `base-38` | [HLSL saturate](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-saturate) | 트랙 추가 자료 | basics | 9 — `d-blinn-specular`, `d-edge-glow`, `d-fresnel`, `d-lambert`, `d-mix-color`, `d-rim`, `d-tonemap`, `d-toon`, `q-shader` |
+| `base-39` | [HLSL step](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-step) | 트랙 추가 자료 | basics | 9 — `d-blinn-specular`, `d-edge-glow`, `d-fresnel`, `d-lambert`, `d-mix-color`, `d-rim`, `d-tonemap`, `d-toon`, `q-shader` |
+| `base-4` | [C# 참조 형식](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/reference-types) | 트랙 추가 자료 | basics | 3 — `d-cooldown`, `d-health`, `q-cs-class` |
+| `base-40` | [.NET 가비지 컬렉션 기초](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals) | 트랙 추가 자료 | basics | 1 — `q-memory` |
+| `base-41` | [C# 박싱과 언박싱](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/types/boxing-and-unboxing) | 트랙 추가 자료 | basics | 1 — `q-memory` |
+| `base-42` | [Unity GC 모범 사례](https://docs.unity3d.com/6000.0/Documentation/Manual/performance-garbage-collection-best-practices.html) | 트랙 추가 자료 | basics | 1 — `q-memory` |
+| `base-43` | [Unity Profiler](https://docs.unity3d.com/6000.0/Documentation/Manual/Profiler.html) | 트랙 추가 자료 | basics | 8 — `d-chain-burst`, `d-circle-hit`, `d-distance-tier`, `d-frame-stats`, `d-grid-build`, `d-grid-cell`, `d-grid-near`, `q-perf` |
+| `base-44` | [애플리케이션 프로파일링](https://docs.unity3d.com/6000.0/Documentation/Manual/profiler-profiling-applications.html) | 트랙 추가 자료 | basics | 8 — `d-chain-burst`, `d-circle-hit`, `d-distance-tier`, `d-frame-stats`, `d-grid-build`, `d-grid-cell`, `d-grid-near`, `q-perf` |
+| `base-45` | [ScriptableObject](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ScriptableObject.html) | 트랙 추가 자료 | basics | 2 — `d-game-state`, `q-design` |
+| `base-46` | [Game Programming Patterns: State](https://gameprogrammingpatterns.com/state.html) | 트랙 추가 자료 | basics | 2 — `d-game-state`, `q-design` |
+| `base-47` | [C# enum](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum) | 트랙 추가 자료 | basics | 2 — `d-game-state`, `q-design` |
+| `base-48` | [Input System: Actions](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/Actions.html) | 트랙 추가 자료 | basics | 4 — `d-deadzone`, `d-hold-charge`, `d-input-buffer`, `q-input` |
+| `base-49` | [Input System: 액션에 반응하기](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/RespondingToActions.html) | 트랙 추가 자료 | basics | 4 — `d-deadzone`, `d-hold-charge`, `d-input-buffer`, `q-input` |
+| `base-5` | [C# 값 형식](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types) | 트랙 추가 자료 | basics | 3 — `d-cooldown`, `d-health`, `q-cs-class` |
+| `base-50` | [HLSL 시맨틱](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-semantics) | 트랙 추가 자료 | basics | 5 — `d-checker`, `d-dissolve`, `d-texel`, `d-uv-repeat`, `q-hlsl` |
+| `base-51` | [URP 기본 언릿 셰이더](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/writing-shaders-urp-basic-unlit-structure.html) | 트랙 추가 자료 | basics | 5 — `d-checker`, `d-dissolve`, `d-texel`, `d-uv-repeat`, `q-hlsl` |
+| `base-52` | [HLSL 성분별 수학 연산](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-per-component-math) | 트랙 추가 자료 | basics | 5 — `d-checker`, `d-dissolve`, `d-texel`, `d-uv-repeat`, `q-hlsl` |
+| `base-53` | [D3D12 파이프라인 상태](https://learn.microsoft.com/en-us/windows/win32/direct3d12/managing-graphics-pipeline-state-in-direct3d-12) | 트랙 추가 자료 | basics | 8 — `d-alpha-blend`, `d-depth-test`, `d-dispatch-groups`, `d-edge-function`, `d-ndc-to-pixel`, `d-perspective-divide`, `d-raster-count`, `q-pipeline` |
+| `base-54` | [D3D12 리소스 배리어](https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12) | 트랙 추가 자료 | basics | 8 — `d-alpha-blend`, `d-depth-test`, `d-dispatch-groups`, `d-edge-function`, `d-ndc-to-pixel`, `d-perspective-divide`, `d-raster-count`, `q-pipeline` |
+| `base-55` | [URP 렌더 그래프](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/render-graph-introduction.html) | 트랙 추가 자료 | basics | 8 — `d-alpha-blend`, `d-depth-test`, `d-dispatch-groups`, `d-edge-function`, `d-ndc-to-pixel`, `d-perspective-divide`, `d-raster-count`, `q-pipeline` |
+| `base-56` | [HLSL numthreads](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/sm5-attributes-numthreads) | 트랙 추가 자료 | basics | 8 — `d-alpha-blend`, `d-depth-test`, `d-dispatch-groups`, `d-edge-function`, `d-ndc-to-pixel`, `d-perspective-divide`, `d-raster-count`, `q-pipeline` |
+| `base-57` | [C++ 참조 선언](https://en.cppreference.com/w/cpp/language/reference) | 트랙 추가 자료 | basics | 6 — `d-cpp-erase`, `d-cpp-pointer`, `d-cpp-ref`, `d-cpp-sum`, `d-cpp-vec3`, `q-cpp` |
+| `base-58` | [C++ 포인터 선언](https://en.cppreference.com/w/cpp/language/pointer) | 트랙 추가 자료 | basics | 6 — `d-cpp-erase`, `d-cpp-pointer`, `d-cpp-ref`, `d-cpp-sum`, `d-cpp-vec3`, `q-cpp` |
+| `base-59` | [C++ 소멸자](https://en.cppreference.com/w/cpp/language/destructor) | 트랙 추가 자료 | basics | 6 — `d-cpp-erase`, `d-cpp-pointer`, `d-cpp-ref`, `d-cpp-sum`, `d-cpp-vec3`, `q-cpp` |
+| `base-6` | [C# 액세스 한정자](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/access-modifiers) | 트랙 추가 자료 | basics | 3 — `d-cooldown`, `d-health`, `q-cs-class` |
+| `base-60` | [std::unique_ptr](https://en.cppreference.com/w/cpp/memory/unique_ptr) | 트랙 추가 자료 | basics | 4 — `d-cpp-raii`, `d-cpp-unique`, `d-cpp-virtual`, `q-cpp-memory` |
+| `base-61` | [std::shared_ptr](https://en.cppreference.com/w/cpp/memory/shared_ptr) | 트랙 추가 자료 | basics | 4 — `d-cpp-raii`, `d-cpp-unique`, `d-cpp-virtual`, `q-cpp-memory` |
+| `base-62` | [RAII](https://en.cppreference.com/w/cpp/language/raii) | 트랙 추가 자료 | basics | 4 — `d-cpp-raii`, `d-cpp-unique`, `d-cpp-virtual`, `q-cpp-memory` |
+| `base-63` | [std::vector](https://en.cppreference.com/w/cpp/container/vector) | 트랙 추가 자료 | basics | 4 — `d-cpp-raii`, `d-cpp-unique`, `d-cpp-virtual`, `q-cpp-memory` |
+| `base-64` | [Unity 코루틴](https://docs.unity3d.com/6000.0/Documentation/Manual/Coroutines.html) | 트랙 추가 자료 | basics | 2 — `d-latest-only`, `q-async` |
+| `base-65` | [Unity Awaitable](https://docs.unity3d.com/6000.0/Documentation/Manual/async-await-support.html) | 트랙 추가 자료 | basics | 2 — `d-latest-only`, `q-async` |
+| `base-66` | [C# 비동기 프로그래밍](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/) | 트랙 추가 자료 | basics | 2 — `d-latest-only`, `q-async` |
+| `base-67` | [Unity JSON 직렬화](https://docs.unity3d.com/6000.0/Documentation/Manual/json-serialization.html) | 트랙 추가 자료 | basics | 3 — `d-migrate`, `d-parse-line`, `q-save` |
+| `base-68` | [Application.persistentDataPath](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Application-persistentDataPath.html) | 트랙 추가 자료 | basics | 3 — `d-migrate`, `d-parse-line`, `q-save` |
+| `base-69` | [int.TryParse](https://learn.microsoft.com/en-us/dotnet/api/system.int32.tryparse?view=net-8.0) | 트랙 추가 자료 | basics | 3 — `d-migrate`, `d-parse-line`, `q-save` |
+| `base-7` | [List<T>](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1?view=net-8.0) | 트랙 추가 자료 | basics | 4 — `d-inventory`, `d-pool`, `d-remove-dead`, `q-cs-collection` |
+| `base-70` | [Visual Studio 디버거](https://learn.microsoft.com/en-us/visualstudio/debugger/debugger-feature-tour) | 트랙 추가 자료 | basics | 1 — `q-debug` |
+| `base-71` | [Unity C# 디버깅](https://docs.unity3d.com/6000.0/Documentation/Manual/managed-code-debugging.html) | 트랙 추가 자료 | basics | 1 — `q-debug` |
+| `base-72` | [git bisect](https://git-scm.com/docs/git-bisect) | 트랙 추가 자료 | basics | 1 — `q-debug` |
+| `base-73` | [Unity Test Framework](https://docs.unity3d.com/Packages/com.unity.test-framework@1.4/manual/index.html) | 트랙 추가 자료 | basics | 2 — `d-daily-reward`, `q-test` |
+| `base-74` | [.NET 단위 테스트 모범 사례](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices) | 트랙 추가 자료 | basics | 2 — `d-daily-reward`, `q-test` |
+| `base-75` | [Pro Git: 브랜치](https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell) | 트랙 추가 자료 | basics | 1 — `q-git` |
+| `base-76` | [git revert](https://git-scm.com/docs/git-revert) | 트랙 추가 자료 | basics | 1 — `q-git` |
+| `base-77` | [Unity 에셋 메타데이터](https://docs.unity3d.com/6000.0/Documentation/Manual/AssetMetadata.html) | 트랙 추가 자료 | basics | 1 — `q-git` |
+| `base-78` | [.NET TCP 개요](https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/sockets/tcp-classes) | 트랙 추가 자료 | basics | 3 — `d-quantize`, `d-snapshot-lerp`, `q-net` |
+| `base-79` | [Gabriel Gambetta: 빠른 멀티플레이](https://www.gabrielgambetta.com/client-server-game-architecture.html) | 트랙 추가 자료 | basics | 3 — `d-quantize`, `d-snapshot-lerp`, `q-net` |
+| `base-8` | [Dictionary.TryGetValue](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.trygetvalue?view=net-8.0) | 트랙 추가 자료 | basics | 4 — `d-inventory`, `d-pool`, `d-remove-dead`, `q-cs-collection` |
+| `base-80` | [Unity Netcode for GameObjects 설명서](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.0/manual/index.html) | 트랙 추가 자료 | basics | 3 — `d-quantize`, `d-snapshot-lerp`, `q-net` |
+| `base-9` | [List<T>.RemoveAt](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.removeat?view=net-8.0) | 트랙 추가 자료 | basics | 4 — `d-inventory`, `d-pool`, `d-remove-dead`, `q-cs-collection` |
+
 ## 트랙1: C#·GC 추가 자료 (`data/track1_csharp.json`의 `extraSources`, 151개)
 
 | id | 제목 | 종류 | 트랙 | 인용 문제 |

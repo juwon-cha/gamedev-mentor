@@ -6,8 +6,11 @@
 
 ## 기능
 
+- 오늘 할 일(첫 화면): 오늘 복습할 문제와 새 문제 3개를 순서대로 보여 주고 "시작하기"로 바로 시작. 10주 학습 계획과 심화 4단계의 진행 상황도 함께 표시
+- 기초 과정: 개념 퀴즈 27세트(216문항, 고르면 바로 이유 표시)와 단계별 코딩 84개(준비 퀴즈 → 빈칸 채우기 → 힌트 보고 쓰기 → 백지에서 쓰기, 같은 테스트로 실행 채점). C#·벡터·회전·구면 이동·Unity·셰이더·렌더링 파이프라인·C++·디버깅·테스트·협업·네트워크 기초를 다룸
+- 실전 문제(트랙 1~10)에는 먼저 풀 기초 단원을 표시
 - 트랙 10개: C#·GC, C++·메모리, 게임 알고리즘, Unity·아키텍처, 자료구조·알고리즘 기초, 게임 수학, CS 기초(OS·동시성), 네트워크·멀티플레이, 그래픽스·렌더링, 디자인 패턴
-- 모드 4개: 과외·개념, 압박 면접(꼬리질문 3단계), 디버깅, 실전 구현
+- 실전 모드 4개: 과외·개념, 압박 면접(꼬리질문 3단계), 디버깅, 실전 구현
 - 트랙·모드·난이도·상태·태그 필터, 검색, 랜덤 문제 뽑기
 - 단계별 열기: 힌트 1 → 2 → 3 → 정답 해설 & 공식 채점표(확인 후 공개), 꼬리질문은 의도와 모범 답변을 따로 숨김
 - 열어 본 힌트·꼬리질문은 제목을 눌러 접고 펼 수 있고, 다른 문제를 봤다가 돌아오면 접힌 채로 보임(몇 단계까지 열었는지는 저장). "힌트 기록 초기화"·"꼬리질문 기록 초기화"로 처음 상태로 되돌림
@@ -27,6 +30,7 @@
 ```
 index.html
 css/style.css
+js/learn.js          오늘 할 일, 학습 계획, 기초 퀴즈, 단계별 코딩
 js/app.js            상태 관리, 필터, 문제 렌더링
 js/editor.js         코드 에디터
 js/rubric.js         자가 채점표(배점 합산, 치명적 감점, 등급)
@@ -35,10 +39,14 @@ js/storage.js        학습 진도·오답노트 저장, JSON 백업/복원
 js/promptBuilder.js  AI 리뷰 프롬프트, 새 문제 JSON 프롬프트
 data/sources.json    검증 자료 레지스트리
 data/tracks.json     트랙 목록
+data/plan.json       학습 계획(주차별 문제 id)과 트랙별 선행 단원
+data/basics.json     기초 과정 (tools/basics/에서 자동 생성, 직접 고치지 않음)
 data/track1_csharp.json
 data/track2_cpp.json
 data/track3_algo.json
 data/track4_unity.json … track10_patterns.json
+tools/basics/        기초 퀴즈·단계별 코딩의 원본
+tools/build-basics.js data/basics.json 생성, 형식과 plan.json의 문제 id 검사 (Node 18+)
 tools/check-tests.js 숨은 테스트 검증 스크립트 (Node 18+)
 tools/validate-data.js 스키마·배점·출처 id 검사 (Node 18+)
 tools/build-docs.js  docs/SOURCES.md, docs/VERIFICATION.md 생성 (Node 18+)
@@ -50,7 +58,18 @@ manifest.json, sw.js, icons/
 
 ## 문제 추가하기
 
-1. 앱 상단의 **+ 검증 자료 기반 새 문제 프롬프트**에서 트랙·모드·주제와 근거로 쓸 자료를 고르고 복사합니다.
+### 기초 과정
+
+`tools/basics/`의 원본에 추가하고 `data/plan.json`에 id를 넣은 뒤 아래를 실행합니다. 코딩 문제는 정답 코드 하나에 빈칸(`⟦…⟧`)과 본문(`//{`, `//}`)만 표시하면 네 단계가 자동으로 만들어집니다.
+
+```
+node tools/build-basics.js
+node tools/check-tests.js data/basics.json
+```
+
+### 실전 문제
+
+1. 검증 자료 화면의 **AI에게 새 문제 부탁하는 문장 만들기**에서 트랙·모드·주제와 근거로 쓸 자료를 고르고 복사합니다.
 2. 구독 중인 AI에 공식 문서나 검증된 코드와 함께 붙여넣어 JSON을 받습니다.
 3. 해설과 코드를 직접 훑어보고, 코드는 컴파일해 봅니다.
 4. 해당 트랙 파일의 `problems` 배열 끝에 붙여넣고 push합니다. 1~2분 뒤 모든 기기에 반영됩니다.
