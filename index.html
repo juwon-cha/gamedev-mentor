@@ -25,7 +25,7 @@
     <a class="brand" href="./" id="brand"><span class="brand-mark" aria-hidden="true">&gt;_</span>GameDev Mentor</a>
     <nav class="tabs hide-mobile" aria-label="화면 전환">
       <button class="tab" data-view="study">문제</button>
-      <button class="tab" data-view="notes">오답노트</button>
+      <button class="tab" data-view="notes">오답노트<span class="due-count num" hidden></span></button>
       <button class="tab" data-view="library">검증 자료</button>
     </nav>
     <div class="top-tools">
@@ -105,6 +105,7 @@
           <button class="btn rate-unsure" data-rate="unsure" type="button">애매함</button>
           <button class="btn rate-done" data-rate="done" type="button">완벽 이해</button>
         </div>
+        <p class="muted small" id="rate-due"></p>
         <label class="field" for="memo">오답 메모 <span class="muted small">내가 놓친 점을 한두 줄로</span>
           <textarea id="memo" rows="3" placeholder="예: 캡처 람다가 매 프레임 클로저를 할당한다는 걸 놓침"></textarea>
         </label>
@@ -125,11 +126,13 @@
         <input type="file" id="import-input" accept=".json,application/json" hidden>
         <button class="btn" id="btn-library" type="button">검증 자료 라이브러리</button>
       </div>
+      <h2>오늘 복습할 문제</h2>
+      <div id="due-list" class="stack"></div>
       <h2>트랙별 완료율 · 평균 점수</h2>
       <div id="track-progress" class="stack"></div>
       <h2>취약 태그 <span class="muted small">복습 필요·애매함으로 평가한 횟수</span></h2>
       <div id="tag-stats" class="stack"></div>
-      <h2>복습할 문제</h2>
+      <h2>다음 복습 예정</h2>
       <div id="review-list" class="stack"></div>
       <button class="btn danger" id="btn-reset" type="button">이 기기의 학습 기록 지우기</button>
     </div>
@@ -150,7 +153,7 @@
 <nav class="bottom-nav" aria-label="하단 탭">
   <button data-mnav="problem"><span aria-hidden="true">☰</span>문제</button>
   <button data-mnav="work"><span aria-hidden="true">✎</span>풀이·코드</button>
-  <button data-mnav="notes"><span aria-hidden="true">✓</span>채점·오답노트</button>
+  <button data-mnav="notes"><span aria-hidden="true">✓</span>채점·오답노트<span class="due-count num" hidden></span></button>
 </nav>
 
 <dialog id="dlg-new">

@@ -10,6 +10,7 @@ const MODES = [
   { id: 'implementation', name: '실전 구현' },
 ];
 const STATUSES = [
+  { id: 'due', name: '오늘 복습' },
   { id: 'todo', name: '미풀이' },
   { id: 'review', name: '복습 필요(오답)' },
   { id: 'done', name: '완료' },
@@ -148,15 +149,16 @@ function searchText(p) {
 }
 function filtered() {
   const f = state.filters, q = f.q.trim().toLowerCase();
-  return state.problems.filter(p => {
+  const list = state.problems.filter(p => {
     if (f.track !== 'all' && p.track !== f.track) return false;
     if (f.mode !== 'all' && p.mode !== f.mode) return false;
     if (f.diff !== 'all' && p.difficulty !== f.diff) return false;
-    if (f.status !== 'all' && statusBucket(Storage.get(p.id)) !== f.status) return false;
+    if (f.status === 'due' ? !Storage.isDue(Storage.get(p.id)) : f.status !== 'all' && statusBucket(Storage.get(p.id)) !== f.status) return false;
     if (f.tag && !(p.tags || []).includes(f.tag)) return false;
     if (q && !searchText(p).includes(q)) return false;
     return true;
   });
+  return f.status === 'due' ? list.sort((a, b) => Storage.get(a.id).due.localeCompare(Storage.get(b.id).due)) : list;
 }
 
 // ---------- data ----------
@@ -188,6 +190,21 @@ async function loadData() {
   state.problems = results.flat().filter(p => p && p.id && p.title);
 }
 
+// ---------- 복습 날짜 ----------
+const dueDate = s => { const [, m, d] = s.split('-').map(Number); return `${m}월 ${d}일`; };
+const dayGap = (a, b) => { const t = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((t(b) - t(a)) / 864e5); };
+function dueLabel(e) {
+  if (!e.status) return '';
+  const n = dayGap(Storage.today(), e.due);
+  return n < 0 ? `복습 ${-n}일 지남` : n === 0 ? '오늘 복습' : n === 1 ? '내일 복습' : `${dueDate(e.due)} 복습`;
+}
+const dueCount = () => state.problems.filter(p => Storage.isDue(Storage.get(p.id))).length;
+function renderDueCount() {
+  const n = dueCount();
+  $$('.due-count').forEach(x => { x.hidden = !n; x.textContent = n; x.setAttribute('aria-label', `오늘 복습할 문제 ${n}개`); });
+  const chip = $('#f-status [data-value="due"]'); if (chip) chip.textContent = n ? `오늘 복습 ${n}` : '오늘 복습';
+}
+
 // ---------- rendering: 목록·필터 ----------
 function chipRow(el, items, key) {
   el.innerHTML = [{ id: 'all', name: '전체' }, ...items].map(o => `<button type="button" class="chip" data-filter="${key}" data-value="${o.id}" aria-pressed="${state.filters[key] === o.id}">${esc(o.name || o.short)}</button>`).join('');
@@ -202,15 +219,16 @@ function renderFilters() {
   $('#f-q').value = state.filters.q;
 }
 function renderList() {
+  renderDueCount();
   const list = filtered();
   $('#list-count').textContent = `${list.length}문제 / 전체 ${state.problems.length}문제` + (state.pending.length ? ` · 준비 중: ${state.pending.map(x => x.split(':')[0]).join(', ')}` : '');
   $('#problem-list').innerHTML = list.length ? list.map(p => {
     const e = Storage.get(p.id);
     return `<li><button type="button" class="pitem" data-open="${esc(p.id)}" aria-current="${p.id === state.currentId}">
       <span class="pitem-title"><i class="dot st-${statusBucket(e)}" title="${esc(STATUS_LABEL[e.status] || '미풀이')}"></i>${esc(p.title)}</span>
-      <span class="pitem-meta">${esc(trackOf(p.track).short.split(':')[0])} · ${esc(modeName(p.mode))} · ${esc(diffName(p.difficulty))}${Judge.can(p) ? ' · 실행 채점' + (e.judge && e.judge.total ? ` ${e.judge.passed}/${e.judge.total}` : '') : ''}${e.rubric ? ` · ${e.rubric.score}점` : ''}</span>
+      <span class="pitem-meta">${esc(trackOf(p.track).short.split(':')[0])} · ${esc(modeName(p.mode))} · ${esc(diffName(p.difficulty))}${Judge.can(p) ? ' · 실행 채점' + (e.judge && e.judge.total ? ` ${e.judge.passed}/${e.judge.total}` : '') : ''}${e.rubric ? ` · ${e.rubric.score}점` : ''}${e.status ? ` · <b class="${Storage.isDue(e) ? 'due' : 'later'}">${dueLabel(e)}</b>` : ''}</span>
     </button></li>`;
-  }).join('') : `<li class="empty">${state.loadErrors.length ? state.loadErrors.map(esc).join('<br>') : '조건에 맞는 문제가 없습니다. 필터를 풀어 보세요.'}</li>`;
+  }).join('') : `<li class="empty">${state.loadErrors.length ? state.loadErrors.map(esc).join('<br>') : state.filters.status === 'due' && !dueCount() ? '오늘 복습할 문제가 없습니다.' : '조건에 맞는 문제가 없습니다. 필터를 풀어 보세요.'}</li>`;
 }
 
 // ---------- rendering: 문제 ----------
@@ -268,6 +286,7 @@ function renderProblem() {
       ${refsOf(p).length ? `<div class="srcs"><span class="muted small">검증 출처</span>${refsOf(p).map(id => { const s = srcOf(id); return s ? `<a class="src big" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.title)}</a>` : srcBadge(id); }).join('')}</div>` : ''}
       ${e.rubric ? `<div class="muted small">최근 채점 <b class="num">${e.rubric.score}점</b> · ${esc(Rubric.gradeOf(e.rubric.score).label)}</div>` : ''}
     </header>
+    ${Storage.isDue(e) ? `<div class="due-box"><p><b>${dueLabel(e)}</b> 해설을 보지 않고 다시 풀어 본 뒤 자가 평가를 누르세요.</p>${e.reveal.solution || e.reveal.hints || e.reveal.follow ? '<button type="button" class="btn small" data-reveal="reset">힌트·해설 가리기</button>' : ''}</div>` : ''}
     <section class="sec"><h3>${p.mode === 'interview' ? '면접 질문' : '시나리오'}</h3>${md(p.scenario)}</section>
     ${p.concept ? `<section class="sec concept"><h3>핵심 개념</h3>${md(p.concept)}</section>` : ''}
     ${(p.constraints || []).length ? `<section class="sec"><h3>제약 조건</h3>${ul(p.constraints)}</section>` : ''}
@@ -294,6 +313,7 @@ function renderWork() {
   $('#memo').value = e.memo || '';
   $('#save-state').textContent = e.draft ? '작성 내용 자동 저장됨' : '';
   $$('#rate [data-rate]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rate === e.status)));
+  $('#rate-due').textContent = e.status ? `다음 복습: ${dueDate(e.due)}${Storage.isDue(e) ? ' (지금 할 차례)' : ` (${dayGap(Storage.today(), e.due)}일 뒤)`}` : '평가하면 다음 복습 날짜가 정해집니다. 어려움은 내일, 애매함은 3일 뒤, 완벽 이해는 7일 뒤부터 점점 늘어납니다.';
   const runner = code && RUNNERS[p.language];
   let rb = $('#btn-runner');
   if (!rb) { rb = document.createElement('a'); rb.id = 'btn-runner'; rb.className = 'btn small'; rb.target = '_blank'; rb.rel = 'noopener'; $('.work-tools').appendChild(rb); }
@@ -343,12 +363,13 @@ function renderNotes() {
   const max = tagRows.length ? tagRows[0][1] : 1;
   $('#tag-stats').innerHTML = tagRows.length ? tagRows.map(([t, n]) => `<button type="button" class="tagrow" data-tag="${esc(t)}"><span class="tag">#${esc(t)}</span><span class="meter warn"><i style="width:${Math.round((n / max) * 100)}%"></i></span><span class="num">${n}회</span></button>`).join('')
     : '<div class="empty">아직 집계된 취약 태그가 없습니다. 문제를 풀고 자가 평가를 누르면 쌓입니다.</div>';
-  const items = reviewItems();
-  $('#review-list').innerHTML = items.length ? items.map(({ p, e }) => `<button type="button" class="pitem card" data-open="${esc(p.id)}">
-      <span class="pitem-title"><i class="dot st-review"></i>${esc(p.title)}</span>
-      <span class="pitem-meta">${esc(e.lastReviewed)} · ${esc(STATUS_LABEL[e.status])}${e.rubric ? ` · ${e.rubric.score}점` : ''} · ${esc(trackOf(p.track).short)} · ${esc(modeName(p.mode))}</span>
-      ${e.memo ? `<span class="pitem-memo">${esc(e.memo)}</span>` : ''}</button>`).join('')
-    : '<div class="empty">복습이 필요한 문제가 없습니다.</div>';
+  const rated = state.problems.map(p => ({ p, e: Storage.get(p.id) })).filter(x => x.e.status).sort((a, b) => a.e.due.localeCompare(b.e.due));
+  const cards = items => items.map(({ p, e }) => `<button type="button" class="pitem card" data-open="${esc(p.id)}">
+      <span class="pitem-title"><i class="dot st-${statusBucket(e)}"></i>${esc(p.title)}</span>
+      <span class="pitem-meta"><b class="${Storage.isDue(e) ? 'due' : 'later'}">${dueLabel(e)}</b> · ${esc(STATUS_LABEL[e.status])}${e.rubric ? ` · ${e.rubric.score}점` : ''} · ${esc(trackOf(p.track).short)} · ${esc(modeName(p.mode))}</span>
+      ${e.memo ? `<span class="pitem-memo">${esc(e.memo)}</span>` : ''}</button>`).join('');
+  $('#due-list').innerHTML = cards(rated.filter(x => Storage.isDue(x.e))) || '<div class="empty">오늘 복습할 문제가 없습니다.</div>';
+  $('#review-list').innerHTML = cards(rated.filter(x => !Storage.isDue(x.e))) || '<div class="empty">예정된 복습이 없습니다. 문제를 풀고 자가 평가를 누르면 날짜가 정해집니다.</div>';
 }
 
 // ---------- rendering: 검증 자료 라이브러리 ----------
@@ -445,7 +466,7 @@ document.addEventListener('click', e => {
     Editor.flush(); Storage.update(p.id, { memo: $('#memo').value });
     Storage.rate(p.id, d.rate);
     renderList(); renderProblem(); renderWork();
-    return toast(d.rate === 'done' ? '완료로 표시했습니다' : '오답노트에 추가했습니다');
+    return toast(`${d.rate === 'done' ? '완료로 표시했습니다' : '오답노트에 추가했습니다'} · 다음 복습 ${dueDate(Storage.get(p.id).due)}`);
   }
   if (d.reveal) {
     const p = current(); if (!p) return;
@@ -493,7 +514,7 @@ document.addEventListener('click', e => {
       Storage.update(p.id, { memo: $('#memo').value, rubric: { criteria: r.criteria, deductions: r.deductions, score: r.score, grade: r.grade, savedAt: Storage.today() } });
       Storage.rate(p.id, r.grade === 'pass' ? 'done' : r.grade === 'borderline' ? 'unsure' : 'review');
       renderList(); renderProblem(); renderWork();
-      return toast(`${r.score}점 · ${r.gradeLabel} — ${r.grade === 'pass' ? '완료로 표시했습니다' : '오답노트에 추가했습니다'}`);
+      return toast(`${r.score}점 · ${r.gradeLabel} — ${r.grade === 'pass' ? '완료로 표시했습니다' : '오답노트에 추가했습니다'} · 다음 복습 ${dueDate(Storage.get(p.id).due)}`);
     }
     case 'btn-library': return setView('library');
     case 'btn-judge': {
@@ -542,6 +563,15 @@ $('#import-input').addEventListener('change', async e => {
     const n = Storage.importJson(await f.text());
     renderList(); renderProblem(); renderWork(); renderNotes(); toast(`학습 기록 ${n}건을 불러와 합쳤습니다`);
   } catch { toast('불러올 수 없는 파일입니다. 이 앱에서 내보낸 JSON인지 확인하세요.'); }
+});
+
+// 앱을 켜 둔 채 날짜가 바뀌면 오늘 복습할 문제를 다시 셉니다.
+let shownDay = Storage.today();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || shownDay === Storage.today()) return;
+  shownDay = Storage.today();
+  Editor.flush(); renderList(); renderProblem(); renderWork();
+  if (document.body.dataset.view === 'notes') renderNotes();
 });
 
 // ---------- boot ----------
