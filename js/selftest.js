@@ -13,12 +13,12 @@ const SelfTest = (() => {
       busy = true;
       try {
         const r = await db.doc('debug/result').get();
-        if (!(r.exists && r.data().token === req.token)) await run(db, String(req.token), !!req.ask);
+        if (!(r.exists && r.data().token === req.token)) await run(db, String(req.token), !!req.ask, !!req.sync);
       } catch { /* 진단은 실패해도 화면에 영향을 주지 않습니다 */ }
       busy = false;
     }, () => {});
   }
-  async function run(db, token, ask) {
+  async function run(db, token, ask, sync) {
     const out = { token, at: new Date().toISOString(), problems: state.problems.length, loadErrors: state.loadErrors.length, steps: {} };
     const step = async (name, f) => { const t = performance.now(); try { out.steps[name] = { ok: true, value: await f(), ms: Math.round(performance.now() - t) }; } catch (e) { out.steps[name] = { ok: false, error: String((e && (e.message || e.code)) || e).slice(0, 300) }; } };
     const cs = state.problems.find(p => p.mode === 'drill' && p.language === 'csharp'), cpp = state.problems.find(p => p.mode === 'drill' && p.language === 'cpp');
@@ -31,7 +31,11 @@ const SelfTest = (() => {
     await step('csharpAfterLoop', async () => brief(await Judge.run(cs, cs.solutionCode)));
     await step('claude', async () => ({ available: await Coach.available(), cppNote: cpp ? Judge.note(cpp) : '' }));
     await step('sync', async () => ({ active: Sync.active(), text: Sync.text() }));
-    await step('syncRoundTrip', async () => {
+    const find = id => state.problems.find(p => p.id === id);
+    await step('threadWatchdogProblem', async () => brief(await Judge.run(find('t5-impl-knapsack-01-inventory'), find('t5-impl-knapsack-01-inventory').solutionCode)));
+    await step('bridgeDrill', async () => { const p = state.problems.find(x => x.bridge && x.language === 'csharp'); return p.id + ' ' + brief(await Judge.run(p, p.solutionCode)); });
+    await step('skipList', async () => ({ deadlockUsesClaude: Judge.usesClaude(find('t7-debug-trade-deadlock')), knapsackUsesClaude: Judge.usesClaude(find('t5-impl-knapsack-01-inventory')), bridges: state.problems.filter(x => x.bridge).length }));
+    if (sync) await step('syncRoundTrip', async () => {
       const user = await Platform.cap('user'), uid = await user.id(), id = 'selftest-probe', mark = 'probe-' + token;
       Storage.update(id, { memo: mark });
       await new Promise(r => setTimeout(r, 4000));
