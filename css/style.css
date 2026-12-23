@@ -257,6 +257,16 @@ details > :not(summary) { margin-top: 6px; }
 .jr li.ok span { background: var(--ok-soft); color: var(--ok); }
 .jr li.no span { background: var(--danger-soft); color: var(--danger); }
 .jr li em { font-style: normal; color: var(--ink-2); flex-basis: 100%; }
+.coach-card li { flex-wrap: nowrap; align-items: flex-start; }
+.coach-card li span:first-child { flex: none; margin-top: 2px; }
+.coach-card li em { display: block; margin-top: 2px; }
+.coach-card h4 { margin: 6px 0 0; font-size: .9rem; }
+.coach-card ul.plain { list-style: disc; padding-left: 20px; }
+.coach-card ul.plain li { display: list-item; }
+.coach-text { white-space: pre-wrap; line-height: 1.7; }
+#sync-state { white-space: nowrap; }
+#dlg-ask { max-width: 420px; }
+#dlg-ask p { margin: 0 0 16px; line-height: 1.6; }
 .jr pre { margin: 0; font: .76rem/1.5 var(--mono); white-space: pre-wrap; max-height: 220px; overflow: auto; background: var(--code-bg); color: var(--code-ink); border-radius: 8px; padding: 10px; }
 
 /* work pane */
@@ -301,6 +311,8 @@ details > :not(summary) { margin-top: 6px; }
 .todo .badge { flex: none; }
 .week { border: 1.5px solid var(--line); border-radius: var(--r); padding: 4px 14px; }
 .week.now { border-color: var(--accent); }
+.link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; text-align: left; }
+.week .stack + .stack { margin-top: 18px; }
 .week[open] { padding-bottom: 14px; }
 .week > summary { min-height: 48px; gap: 10px; }
 .week-n { flex: none; color: var(--ink-2); font-size: .82rem; }

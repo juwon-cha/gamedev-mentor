@@ -2,7 +2,11 @@
 /* tools/basics/의 원본으로 data/basics.json(기초 퀴즈·단계별 코딩)을 만들고, 형식과 학습 계획의 문제 id를 검사합니다. (Node 18+)
    사용법: node tools/build-basics.js */
 const fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), units = [...require('./basics/quizzes.js'), ...require('./basics/quizzes2.js')], drills = [...require('./basics/drills.js'), ...require('./basics/drills2.js')];
+const root = path.join(__dirname, '..'), units = [...require('./basics/quizzes.js'), ...require('./basics/quizzes2.js')];
+/* 중간 단계 문제는 tools/basics/bridge-*.js에 둡니다. BASICS_ONLY=원본 파일, BASICS_OUT=출력 파일을 주면 그 파일만 따로 만들어 검사할 수 있습니다. */
+const ONLY = process.env.BASICS_ONLY, OUT = process.env.BASICS_OUT || path.join(root, 'data/basics.json');
+const bridgeFiles = fs.readdirSync(path.join(__dirname, 'basics')).filter(f => /^bridge-.*\.js$/.test(f)).sort();
+const drills = ONLY ? require(path.resolve(ONLY)) : [...require('./basics/drills.js'), ...require('./basics/drills2.js'), ...bridgeFiles.flatMap(f => require('./basics/' + f))];
 const DATE = '2026-12-24';
 const fail = m => { console.error('✗ ' + m); process.exitCode = 1; };
 const extra = [], srcId = {};
@@ -28,7 +32,7 @@ function cppTemplate(d) {
 #include <type_traits>
 #include <vector>
 {{USER_CODE}}
-static std::string Eq(float a, float b) { std::ostringstream o; if (std::fabs(a - b) > 0.002f) o << "기대 " << b << ", 결과 " << a; return o.str(); }
+${d.extra ? d.extra + '\n' : ''}static std::string Eq(float a, float b) { std::ostringstream o; if (std::fabs(a - b) > 0.002f) o << "기대 " << b << ", 결과 " << a; return o.str(); }
 template <class A, class B> std::string Eq(const A& a, const B& b) { std::ostringstream o; o << std::boolalpha; if (!(a == b)) o << "기대 " << b << ", 결과 " << a; return o.str(); }
 static void T(const char* name, const std::function<std::string()>& f)
 {
@@ -91,7 +95,7 @@ for (const u of units) {
     const starter = skeleton(code, d.noThrow ? [EMPTY] : [EMPTY, THROW[lang]]);
     add(common(u, {
       id: `d-${d.id}`, mode: 'drill', difficulty: DIFF[d.level], title: d.title, language: lang, scenario: d.task,
-      starterCode: starter, blankCode: blanks(code), solutionCode: sol, steps: d.steps, unity: d.unity || '',
+      starterCode: starter, blankCode: blanks(code), solutionCode: sol, steps: d.steps, unity: d.unity || '', bridge: d.bridge || '',
       blankAnswers: [...code.matchAll(/⟦([^⟧]*)⟧/g)].map(m => m[1]),
       warm: d.warm.map(([question, answer, w1, w2, why]) => ({ question, answer, wrong: [w1, w2], why })),
       signature: skeleton(code, []).replace(/\n *\{\n *\}/g, ' { … }'),
@@ -101,15 +105,16 @@ for (const u of units) {
   }
 }
 for (const d of drills) if (!units.some(u => u.id === d.unit)) fail(`${d.id}: 없는 단원 ${d.unit}`);
-fs.writeFileSync(path.join(root, 'data/basics.json'), JSON.stringify({ track: 'basics', trackName: '기초 과정', extraSources: extra, problems }, null, 1) + '\n');
+fs.writeFileSync(OUT, JSON.stringify({ track: 'basics', trackName: '기초 과정', extraSources: extra, problems }, null, 1) + '\n');
 
 /* 학습 계획이 가리키는 문제가 모두 있는지 확인 */
 const planFile = path.join(root, 'data/plan.json');
-if (fs.existsSync(planFile)) {
+if (!ONLY && fs.existsSync(planFile)) {
   const all = new Set(ids);
   for (const f of fs.readdirSync(path.join(root, 'data')).filter(f => /^track\d+_/.test(f))) JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8')).problems.forEach(p => all.add(p.id));
   const used = new Set(), plan = JSON.parse(fs.readFileSync(planFile, 'utf8'));
   for (const w of plan.weeks) for (const id of [...w.core, ...w.more]) { if (!all.has(id)) fail(`plan.json: 없는 문제 ${id}`); if (used.has(id)) fail(`plan.json: 두 번 나온 문제 ${id}`); used.add(id); }
-  for (const id of ids) if (!used.has(id)) console.log(`  계획에 없는 기초 문제: ${id}`);
+  for (const p of problems) if (p.bridge && (!all.has(p.bridge) || ids.has(p.bridge))) fail(`${p.id}: 없는 실전 문제 ${p.bridge}`);
+  for (const p of problems) if (!used.has(p.id) && !p.bridge) console.log(`  계획에 없는 기초 문제: ${p.id}`);
 }
-console.log(`data/basics.json 생성: 퀴즈 ${units.length}세트(${units.reduce((a, u) => a + u.quiz.length, 0)}문항) · 단계별 코딩 ${drills.length}개`);
+console.log(`data/basics.json 생성: 퀴즈 ${units.length}세트(${units.reduce((a, u) => a + u.quiz.length, 0)}문항) · 단계별 코딩 ${drills.length}개(중간 단계 ${drills.filter(d => d.bridge).length}개)`);

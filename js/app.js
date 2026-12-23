@@ -6,6 +6,7 @@ let TRACKS = [];
 const MODES = [
   { id: 'quiz', name: '기초 퀴즈' },
   { id: 'drill', name: '단계별 코딩' },
+  { id: 'bridge', name: '중간 단계' },
   { id: 'tutoring', name: '과외·개념' },
   { id: 'interview', name: '압박 면접' },
   { id: 'debugging', name: '디버깅' },
@@ -52,6 +53,8 @@ async function copyText(text, okMsg = '복사했습니다') {
   }
 }
 function download(name, text) {
+  // Claude 아티팩트 화면에서는 파일 내려받기가 막혀 있어 복사로 대신합니다.
+  if (Platform.artifact) return copyText(text, '학습 기록을 복사했습니다. 메모장에 붙여넣어 .json 파일로 저장하세요.');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -155,7 +158,7 @@ function filtered() {
   const f = state.filters, q = f.q.trim().toLowerCase();
   const list = state.problems.filter(p => {
     if (f.track !== 'all' && p.track !== f.track) return false;
-    if (f.mode !== 'all' && p.mode !== f.mode) return false;
+    if (f.mode !== 'all' && (p.bridge ? 'bridge' : p.mode) !== f.mode) return false;
     if (f.diff !== 'all' && p.difficulty !== f.diff) return false;
     if (f.status === 'due' ? !Storage.isDue(Storage.get(p.id)) : f.status !== 'all' && statusBucket(Storage.get(p.id)) !== f.status) return false;
     if (f.tag && !(p.tags || []).includes(f.tag)) return false;
@@ -310,6 +313,45 @@ function renderProblem() {
     <button type="button" class="btn primary wide only-mobile" data-mnav="work">작성·풀이로 이동</button>`;
 }
 
+// ---------- Claude 채점·힌트 (Claude 아티팩트 안에서만) ----------
+function coachHtml(p, c) {
+  if (!c || !Rubric.has(p)) return '';
+  const g = Rubric.gradeOf(c.score), why = id => (c.reasons && c.reasons[id] ? `<em>${esc(c.reasons[id])}</em>` : '');
+  return `<div class="jr coach-card grade-${esc(g.id)}"><b>Claude 채점 ${c.score}점 · ${esc(g.label)}</b>
+    <ul>${p.rubric.criteria.map(x => `<li class="${c.criteria.includes(x.id) ? 'ok' : 'no'}"><span>${c.criteria.includes(x.id) ? '충족' : '부족'}</span><div>${inline(String(x.description))} <span class="num muted">${x.points}점</span>${why(x.id)}</div></li>`).join('')}
+    ${(p.rubric.criticalDeductions || []).filter(x => c.deductions.includes(x.id)).map(x => `<li class="no"><span>감점</span><div>${inline(String(x.description))} <span class="num muted">${x.penalty}점</span>${why(x.id)}</div></li>`).join('')}</ul>
+    ${c.good.length ? `<h4>잘한 점</h4><ul class="plain">${c.good.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${c.fix.length ? `<h4>고칠 점</h4><ul class="plain">${c.fix.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${c.question ? `<h4>스스로 답해 볼 질문</h4><p>${esc(c.question)}</p>` : ''}
+    <div class="row-btns"><button type="button" class="btn small primary" id="btn-coach-apply">이 점수로 기록</button></div>
+    <p class="small muted">Claude의 판정은 틀릴 수 있습니다. 정답 해설을 열면 채점표에서 항목을 직접 고칠 수 있습니다.</p></div>`;
+}
+function coachBusy(on, label) {
+  $('#btn-coach-hint').disabled = on; $('#btn-coach-grade').disabled = on;
+  if (on) $('#coach-out').innerHTML = `<p class="muted">${esc(label)}</p>`;
+}
+function coachHint() {
+  const p = current(); if (!p) return;
+  Editor.flush(); coachBusy(true, 'Claude가 답안을 읽는 중…');
+  const box = document.createElement('div'); box.className = 'jr coach-text';
+  const show = t => { if (current() !== p) return; if (!box.isConnected) { $('#coach-out').innerHTML = ''; $('#coach-out').appendChild(box); } box.textContent = t; };
+  Coach.hint(p, Editor.getValue(), isCodeMode(p), Judge.summary(Storage.get(p.id).judge), show).then(show)
+    .catch(e => { if (current() === p) $('#coach-out').innerHTML = `<div class="jr jr-bad"><p>${esc(Judge.claudeError(e))}</p></div>`; })
+    .finally(() => { if (current() === p) { $('#btn-coach-hint').disabled = false; $('#btn-coach-grade').disabled = false; } });
+}
+function coachGrade() {
+  const p = current(); if (!p || !Rubric.has(p)) return;
+  const answer = Editor.getValue();
+  if (!answer.trim()) return toast('답안을 먼저 적은 뒤 채점받으세요');
+  Editor.flush(); coachBusy(true, 'Claude가 채점표로 채점하는 중… (1분쯤 걸릴 수 있습니다)');
+  Coach.grade(p, answer, isCodeMode(p), Judge.summary(Storage.get(p.id).judge)).then(r => {
+    const s = Rubric.compute(p, r.criteria, r.deductions);
+    Storage.update(p.id, { coach: { ...r, score: s.score, grade: s.grade, at: Storage.today() } });
+    if (current() === p) $('#coach-out').innerHTML = coachHtml(p, Storage.get(p.id).coach);
+  }).catch(e => { if (current() === p) $('#coach-out').innerHTML = `<div class="jr jr-bad"><p>${esc(Judge.claudeError(e))}</p></div>`; })
+    .finally(() => { if (current() === p) { $('#btn-coach-hint').disabled = false; $('#btn-coach-grade').disabled = false; } });
+}
+
 // ---------- rendering: 작성·풀이 ----------
 function renderWork() {
   const p = current();
@@ -334,13 +376,18 @@ function renderWork() {
   if (!rb) { rb = document.createElement('a'); rb.id = 'btn-runner'; rb.className = 'btn small'; rb.target = '_blank'; rb.rel = 'noopener'; $('.work-tools').appendChild(rb); }
   rb.hidden = !runner;
   if (runner) { rb.href = runner.url; rb.textContent = `코드 복사 후 ${runner.name} 열기`; }
+  $('#coach').hidden = !state.coach;
+  $('#btn-coach-grade').hidden = !Rubric.has(p);
+  $('#btn-coach-hint').disabled = false; $('#btn-coach-grade').disabled = false;
+  $('#coach-out').innerHTML = coachHtml(p, e.coach);
   const judgeable = Judge.can(p);
   $('#judge').hidden = !judgeable; $('#judge-na').hidden = judgeable;
   if (judgeable) {
     const n = (p.tests.cases || []).length;
     $('#btn-judge').textContent = n ? `실행 채점 (테스트 ${n}개)` : '실행 채점';
     $('#btn-judge').disabled = false;
-    $('#judge-note').textContent = `${p.tests.note ? p.tests.note + ' ' : ''}코드는 Compiler Explorer(godbolt.org)로 전송되어 ${Judge.info(p).label}에서 실행됩니다.`;
+    $('#judge-note').textContent = `${p.tests.note ? p.tests.note + ' ' : ''}${Judge.note(p)}`;
+    if (Platform.artifact && !Judge.usesClaude(p)) Runner.warm();
     $('#judge-result').innerHTML = Judge.render(e.judge, { esc });
   }
   $('#btn-ai-review').textContent = code ? '내 코드 + 공식 채점표 복사해서 AI 시니어 리뷰받기' : '내 답변 + 공식 채점표 복사해서 AI 시니어 리뷰받기';
@@ -454,7 +501,7 @@ function renderNpSources() {
 }
 function openNewPrompt() {
   $('#np-track').innerHTML = TRACKS.filter(t => t.id !== 'basics').map(t => `<option value="${t.id}">${esc(t.short)}</option>`).join('');
-  $('#np-mode').innerHTML = MODES.filter(m => m.id !== 'quiz' && m.id !== 'drill').map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  $('#np-mode').innerHTML = MODES.filter(m => m.id !== 'quiz' && m.id !== 'drill' && m.id !== 'bridge').map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
   const p = current(); if (p && !Learn.isBasic(p)) { $('#np-track').value = p.track; $('#np-mode').value = p.mode; }
   renderNpSources();
   $('#np-preview').value = newPromptText();
@@ -496,8 +543,10 @@ document.addEventListener('click', e => {
     else if (d.reveal === 'reset-follow') { r.follow = 0; [...open].filter(k => k.startsWith('follow-')).forEach(k => open.delete(k)); }
     else if (d.reveal === 'reset') { r.hints = 0; r.follow = 0; r.solution = false; open.clear(); }
     else if (d.reveal === 'solution') {
-      if (!confirm(p.mode === 'interview' ? '모범 답안을 볼까요? 먼저 내 답변을 적어 두는 것을 권합니다.' : '정답과 해설을 볼까요? 한 번 보면 스스로 찾는 연습 효과가 줄어듭니다.')) return;
-      r.solution = true;
+      return Platform.ask(p.mode === 'interview' ? '모범 답안을 볼까요? 먼저 내 답변을 적어 두는 것을 권합니다.' : '정답과 해설을 볼까요? 한 번 보면 스스로 찾는 연습 효과가 줄어듭니다.', '보기').then(ok => {
+        if (!ok || current() !== p) return;
+        Storage.update(p.id, { reveal: { ...Storage.get(p.id).reveal, solution: true } }); renderProblem();
+      });
     }
     Storage.update(p.id, { reveal: r });
     return renderProblem();
@@ -515,12 +564,14 @@ document.addEventListener('click', e => {
     }
     case 'btn-load-starter': {
       const p = current(); if (!p) return;
-      if (p.mode === 'drill') {
-        if (Editor.getValue() !== Learn.initial(p) && !confirm('작성한 내용을 지우고 처음 상태로 되돌릴까요?')) return;
-        Editor.setValue(Learn.initial(p)); return Editor.flush();
-      }
-      if (Editor.getValue().trim() && Editor.getValue() !== p.starterCode && !confirm('작성한 내용을 지우고 초기 코드로 되돌릴까요?')) return;
-      Editor.setValue(p.starterCode); Storage.update(p.id, { draft: p.starterCode }); return toast('초기 코드를 불러왔습니다');
+      const drill = p.mode === 'drill', to = drill ? Learn.initial(p) : p.starterCode;
+      const sure = !Editor.getValue().trim() || Editor.getValue() === to ? Promise.resolve(true) : Platform.ask(drill ? '작성한 내용을 지우고 처음 상태로 되돌릴까요?' : '작성한 내용을 지우고 초기 코드로 되돌릴까요?', '되돌리기');
+      return sure.then(ok => {
+        if (!ok || current() !== p) return;
+        Editor.setValue(to);
+        if (drill) return Editor.flush();
+        Storage.update(p.id, { draft: to }); toast('초기 코드를 불러왔습니다');
+      });
     }
     case 'btn-copy-answer': return copyText(Editor.getValue(), '작성 내용을 복사했습니다');
     case 'btn-runner': copyText(Editor.getValue(), '코드를 복사했습니다. 열린 사이트에 붙여넣어 실행하세요.'); return;
@@ -547,7 +598,7 @@ document.addEventListener('click', e => {
       if (p.mode === 'drill' && code.includes('____')) return toast('빈칸 ____ 을 모두 채운 뒤 실행하세요');
       Editor.flush();
       const btn = $('#btn-judge'), label = btn.textContent;
-      btn.disabled = true; btn.textContent = '컴파일·실행 중…';
+      btn.disabled = true; btn.textContent = Judge.usesClaude(p) ? 'Claude가 판정하는 중… (1분쯤 걸릴 수 있습니다)' : '컴파일·실행 중…';
       $('#judge-result').innerHTML = '';
       return Judge.run(p, code).then(r => {
         if (current() !== p) return;
@@ -563,8 +614,20 @@ document.addEventListener('click', e => {
     case 'btn-copy-md': { const t = notesMarkdown(); return t ? copyText(t, '복사했습니다. 구글 문서에 붙여넣으세요.') : toast('복습이 필요한 문제가 아직 없습니다'); }
     case 'btn-export': return download(`gamedev-mentor-progress-${Storage.today()}.json`, Storage.exportJson());
     case 'btn-reset':
-      if (!confirm('이 기기의 학습 진도, 오답 메모, 작성 중인 답안을 모두 지울까요? 되돌릴 수 없습니다.')) return;
-      Storage.clear(); renderList(); renderProblem(); renderWork(); renderNotes(); return toast('학습 기록을 지웠습니다');
+      return Platform.ask(`${Sync.active() ? '계정에 저장된 기록까지 포함해 ' : '이 기기의 '}학습 진도, 오답 메모, 작성 중인 답안을 모두 지울까요? 되돌릴 수 없습니다.`, '모두 지우기').then(ok => {
+        if (!ok) return;
+        Storage.clear(); renderList(); renderProblem(); renderWork(); renderNotes(); toast('학습 기록을 지웠습니다');
+      });
+    case 'btn-coach-hint': return coachHint();
+    case 'btn-coach-grade': return coachGrade();
+    case 'btn-coach-apply': {
+      const p = current(), c = p && Storage.get(p.id).coach; if (!c) return;
+      Editor.flush();
+      Storage.update(p.id, { memo: $('#memo').value, rubric: { criteria: c.criteria, deductions: c.deductions, score: c.score, grade: c.grade, savedAt: Storage.today() } });
+      Storage.rate(p.id, c.grade === 'pass' ? 'done' : c.grade === 'borderline' ? 'unsure' : 'review');
+      renderList(); renderProblem(); renderWork();
+      return toast(`${c.score}점으로 기록했습니다 · 다음 복습 ${dueDate(Storage.get(p.id).due)}`);
+    }
   }
 });
 $('#backdrop').addEventListener('click', () => { document.body.dataset.drawer = ''; });
@@ -615,5 +678,15 @@ document.addEventListener('visibilitychange', () => {
   renderFilters(); renderList(); renderProblem(); renderWork();
   document.body.dataset.mpane = current() ? 'problem' : 'list';
   setView('home');
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { /* 캐시 없이도 동작 */ });
+  SelfTest.start();
+  Coach.available().then(ok => { state.coach = ok; if (ok) renderWork(); });
+  Sync.start(ids => {
+    // 다른 기기에서 고친 기록이 도착했을 때. 지금 쓰고 있는 문제는 건드리지 않습니다.
+    renderList();
+    const v = document.body.dataset.view;
+    if (v === 'home') Learn.renderHome(); else if (v === 'notes') renderNotes();
+    if (ids.includes(state.currentId) && document.activeElement !== $('#answer') && document.activeElement !== $('#memo')) { renderProblem(); renderWork(); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { Editor.flush(); Sync.flush(); } });
+  if (!Platform.artifact && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { /* 캐시 없이도 동작 */ });
 })();

@@ -1,0 +1,22 @@
+{
+  "note": "브라우저 실행기(WebAssembly)에서 실제 .NET 8과 테스트 결과가 달라 브라우저 실행에서 빼는 문제. 만드는 방법은 tools/csrun/README.md",
+  "checked": "2026-12-24",
+  "ids": [
+    "t1-debug-idisposable-save-writer",
+    "t1-impl-gridpos-equality-dictionary-key",
+    "t1-impl-weak-reference-config-cache",
+    "t1-debug-hidden-allocations-targeting",
+    "t3-impl-aoe-uniform-grid",
+    "t5-debug-recursion-base-case-memo-depth",
+    "t7-debug-loot-ledger-race",
+    "t7-debug-trade-deadlock",
+    "t7-impl-main-thread-dispatcher",
+    "t7-impl-bounded-blocking-queue",
+    "t7-debug-lazy-init-double-checked-locking",
+    "t7-impl-fixed-thread-pool-work-queue",
+    "t7-debug-async-thread-chunk-mesher",
+    "t8-impl-packet-serialize",
+    "t9-impl-particle-update-swap-remove",
+    "t10-impl-observer-event-channel"
+  ]
+}

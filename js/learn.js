@@ -11,6 +11,9 @@ const Learn = (() => {
   let plan = { weeks: [], prereq: {} };
   const find = id => state.problems.find(p => p.id === id);
   const isBasic = p => !!p && (p.mode === 'quiz' || p.mode === 'drill');
+  const DIFF_KO = { Easy: '쉬움', Medium: '보통', Hard: '어려움' }, DIFF_N = { Easy: 0, Medium: 1, Hard: 2 };
+  // 한 실전 문제에 딸린 중간 단계는 쉬운 것부터 보여 줍니다.
+  const bridgesOf = id => state.problems.filter(x => x.bridge === id).sort((a, b) => DIFF_N[a.difficulty] - DIFF_N[b.difficulty]);
   const seen = id => !!Storage.get(id).status;
   const started = id => { const e = Storage.get(id); return !e.status && !!(e.quiz || e.stage || e.draft); };
 
@@ -39,7 +42,7 @@ const Learn = (() => {
 
   // ---------- 첫 화면 ----------
   function kind(p) {
-    return p.mode === 'quiz' ? `개념 퀴즈 ${p.quiz.length}문항` : p.mode === 'drill' ? `단계별 코딩${p.language === 'cpp' ? ' · C++' : ''}` : `${modeName(p.mode)} · ${levelName(p)}`;
+    return p.mode === 'quiz' ? `개념 퀴즈 ${p.quiz.length}문항` : p.mode === 'drill' ? `${p.bridge ? `중간 단계 · ${DIFF_KO[p.difficulty] || ''}` : '단계별 코딩'}${p.language === 'cpp' ? ' · C++' : ''}` : `${modeName(p.mode)} · ${levelName(p)}`;
   }
   function row(p, note) {
     const e = Storage.get(p.id);
@@ -75,7 +78,21 @@ const Learn = (() => {
             ${x.more.length ? `<h3>기초를 끝낸 뒤 도전 <span class="small">어려우면 넘어가도 됩니다</span></h3><div class="stack">${x.more.map(id => row(find(id))).join('')}</div>` : ''}</details>`;
         }).join('')}
       </section>
+      ${bridgeHome()}
       <section class="row-btns"><button type="button" class="btn" data-interview>면접 질문 하나 뽑기</button><button type="button" class="btn" data-view="study">모든 문제 보기</button></section>`;
+  }
+  /* 중간 단계: 실전 문제 하나를 작은 함수 두세 개로 나눈 연습. 트랙별로 묶어 보여 줍니다. */
+  function bridgeHome() {
+    const targets = [...new Set(state.problems.filter(p => p.bridge).map(p => p.bridge))].map(find).filter(Boolean);
+    if (!targets.length) return '';
+    const groups = TRACKS.map(t => ({ t, list: targets.filter(p => p.track === t.id).sort((a, b) => DIFF_N[a.difficulty] - DIFF_N[b.difficulty]) })).filter(g => g.list.length);
+    return `<section class="plan"><h2>중간 단계</h2>
+      <p class="muted small">실전 문제 하나를 작은 함수 두세 개로 나눈 연습입니다. 쉬운 실전 문제부터 차례로 놓여 있습니다. 기초를 푼 분야부터 골라서 하고, 다 풀면 바로 아래의 실전 문제에 도전하세요.</p>
+      ${groups.map(g => {
+        const all = g.list.flatMap(p => bridgesOf(p.id)), done = all.filter(x => seen(x.id)).length;
+        return `<details class="week"><summary><span class="week-t">${esc(g.t.short)}</span><span class="num small muted">${done === all.length ? '끝냄' : `${done}/${all.length}`}</span></summary>
+          ${g.list.map(p => `<div class="stack">${bridgesOf(p.id).map(x => row(x)).join('')}${row(p, '실전')}</div>`).join('')}</details>`;
+      }).join('')}</section>`;
   }
   function interview() {
     const all = state.problems.filter(p => p.mode === 'interview');
@@ -121,10 +138,12 @@ const Learn = (() => {
     }
     const n = stageOf(e), passed = e.passed || [], q = quizOf(p, e) || newQuiz(p);
     if (n === 1 && !quizOf(p, e)) Storage.update(p.id, { quiz: q });
+    const target = p.bridge && find(p.bridge), sibs = target ? bridgesOf(target.id) : [];
     const unit = find('q-' + p.unit), show = e.reveal.solution || passed.includes(4), justPassed = passed.includes(n);
     return `${head}
       ${Storage.isDue(e) ? `<div class="due-box"><p><b>${dueLabel(e)}</b> 백지에서 다시 써 보세요.</p><button type="button" class="btn small" data-again>백지에서 다시 쓰기</button></div>` : ''}
       <section class="sec"><h3>할 일</h3>${md(p.scenario)}</section>
+      ${target ? `<p class="muted small">실전 문제 <button type="button" class="link" data-open="${esc(target.id)}">${esc(target.title)}</button>를 작게 나눈 연습입니다 (${sibs.indexOf(p) + 1}/${sibs.length}).</p>` : ''}
       <nav class="steps" aria-label="연습 단계">${STAGES.map(s => `<button type="button" data-stage="${s.n}" ${s.n === n ? 'aria-current="step"' : ''} class="${passed.includes(s.n) || (s.n === 1 && q.i >= p.warm.length) ? 'done' : ''}"><b>${s.n}</b>${s.name}</button>`).join('')}</nav>
       <p class="muted">${STAGES[n - 1].tip}</p>
       ${n === 1 ? quizHtml(p, q, e) : ''}
@@ -132,13 +151,14 @@ const Learn = (() => {
       ${n === 3 ? `<section class="sec concept"><h3>쓰는 순서</h3><ol>${p.steps.map(s => `<li>${inline(s)}</li>`).join('')}</ol></section>` : ''}
       ${n === 4 ? `<section class="sec"><h3>만들 모양</h3>${codeBlock(p.signature, p.language)}</section>` : ''}
       ${n > 1 ? '<button type="button" class="btn primary wide only-mobile" data-mnav="work">코드 쓰기</button>' : ''}
-      ${justPassed && n > 1 ? `<div class="why ok"><b>${n}단계 통과</b><p>${n < 4 ? '이어서 다음 단계에 도전하거나, 내일 이어서 해도 됩니다.' : `다음 복습은 ${dueDate(e.due)}입니다.`}</p></div><div class="row-btns">${n < 4 ? `<button type="button" class="btn primary" data-stage="${n + 1}">${STAGES[n].name}로</button>` : '<button type="button" class="btn primary" data-next>다음 할 일</button>'}</div>` : ''}
+      ${justPassed && n > 1 ? `<div class="why ok"><b>${n}단계 통과</b><p>${n < 4 ? '이어서 다음 단계에 도전하거나, 내일 이어서 해도 됩니다.' : `다음 복습은 ${dueDate(e.due)}입니다.`}</p></div><div class="row-btns">${n < 4 ? `<button type="button" class="btn primary" data-stage="${n + 1}">${STAGES[n].name}로</button>` : `<button type="button" class="btn primary" data-next>${target ? (sibs.some(x => x !== p && !seen(x.id)) ? '다음 중간 단계' : '실전 문제에 도전') : '다음 할 일'}</button>`}</div>` : ''}
       ${show ? `<section class="sec reveal solution"><h3>정답 코드</h3>${codeBlock(p.solutionCode, p.language)}</section>` : n > 2 ? '<button type="button" class="btn danger-soft wide" data-reveal="solution">정답 코드 보기</button>' : ''}
       ${p.unity && (show || passed.length) ? `<section class="sec concept"><h3>${p.language === 'cpp' ? '더 알기' : '실제로 쓸 때'}</h3>${md(p.unity)}</section>` : ''}
       ${unit ? `<details class="sec"><summary>개념 다시 보기: ${esc(unit.title)}</summary>${md(unit.concept)}${links(p)}</details>` : ''}`;
   }
   function prereqHtml(p) {
-    const list = (plan.prereq[p.track] || []).map(find).filter(Boolean).filter(x => !seen(x.id));
+    const br = bridgesOf(p.id), list = (plan.prereq[p.track] || []).map(find).filter(Boolean).filter(x => !seen(x.id));
+    if (br.length) return `<div class="prereq"><p><b>어렵다면 작게 나눠서 연습하세요.</b> 이 문제에 필요한 함수를 하나씩 써 보는 중간 단계 ${br.length}개입니다.</p><div class="row-btns">${br.map(x => `<button type="button" class="btn small" data-open="${esc(x.id)}">${seen(x.id) ? '✓ ' : ''}${esc(x.title)}</button>`).join('')}</div></div>`;
     return list.length ? `<div class="prereq"><p><b>실전 문제입니다.</b> 어렵다면 기초부터 풀어 보세요.</p><div class="row-btns">${list.map(x => `<button type="button" class="btn small" data-open="${esc(x.id)}">${esc(x.title)}</button>`).join('')}</div></div>` : '';
   }
 
@@ -155,6 +175,7 @@ const Learn = (() => {
     if (d.week !== undefined) { Storage.ui.set({ ...Storage.ui.get(), week: +d.week }); renderHome(); window.scrollTo(0, 0); $('#pane-home').scrollTop = 0; return true; }
     if (d.interview !== undefined) { const p = interview(); if (p) openProblem(p.id); return true; }
     const p = current();
+    if (d.next !== undefined && p && p.bridge && find(p.bridge)) { Editor.flush(); openProblem((bridgesOf(p.bridge).find(x => x !== p && !seen(x.id)) || find(p.bridge)).id); return true; }
     if (d.next !== undefined) { Editor.flush(); const n = next(p && p.id); if (n && (dueItems().length || freshToday() < DAILY)) openProblem(n.id); else setView('home'); return true; }
     if (!isBasic(p)) return false;
     if (d.stage) { setStage(p, +d.stage); return true; }

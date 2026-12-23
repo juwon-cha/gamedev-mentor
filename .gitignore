@@ -1,1 +1,8 @@
 data/_parts/
+
+# 브라우저용 C# 런타임 (node tools/csrun/build.js로 만듭니다)
+fw/
+tools/csrun/out/
+tools/csrun/bin/
+tools/csrun/obj/
+tools/csrun/refs/

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GameDev Mentor</title>
+<meta name="claude:search" content="게임 프로그래머를 위한 학습 문제은행입니다. 오늘 할 일에서 개념 퀴즈와 단계별 코딩을 풀고, 코드는 실행 채점으로 확인하며, 복습 날짜를 자동으로 잡아 줍니다. Unity, C#, C++, 게임 수학, 그래픽스 문제와 오답노트가 있습니다.">
 <meta name="description" content="주니어 게임 프로그래머를 위한 검증된 문제은행 학습 앱 (Unity · C# · C++ · 게임 알고리즘)">
 <meta name="theme-color" content="#080c16">
 <link rel="manifest" href="./manifest.json">
@@ -30,6 +31,7 @@
       <button class="tab" data-view="library">검증 자료</button>
     </nav>
     <div class="top-tools">
+      <span class="muted small" id="sync-state" role="status" hidden></span>
       <button class="icon-btn" id="btn-theme" aria-label="다크/라이트 전환">☀</button>
     </div>
   </div>
@@ -90,6 +92,14 @@
         <button class="btn primary wide" id="btn-judge" type="button">실행 채점</button>
         <p class="muted small" id="judge-note"></p>
         <div id="judge-result" aria-live="polite"></div>
+      </div>
+      <div id="coach" class="stack" hidden>
+        <div class="row-btns">
+          <button class="btn" id="btn-coach-hint" type="button">Claude에게 힌트 받기</button>
+          <button class="btn" id="btn-coach-grade" type="button">Claude에게 채점받기</button>
+        </div>
+        <p class="muted small">Claude 구독 사용량을 조금 씁니다. 정답을 대신 써 주지 않고, 틀린 곳과 질문으로 돕습니다.</p>
+        <div id="coach-out" aria-live="polite"></div>
       </div>
       <p class="muted small" id="judge-na" hidden>이 문제는 실행 채점 대상이 아닙니다. 정답 해설을 연 뒤 공식 채점표로 채점하세요.</p>
 
@@ -179,13 +189,28 @@
   </form>
 </dialog>
 
+<dialog id="dlg-ask">
+  <form method="dialog" class="dlg">
+    <p id="ask-text"></p>
+    <div class="row-btns end">
+      <button class="btn" value="cancel">취소</button>
+      <button class="btn primary" id="ask-ok" value="ok">확인</button>
+    </div>
+  </form>
+</dialog>
+
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="./js/platform.js"></script>
 <script src="./js/storage.js"></script>
+<script src="./js/sync.js"></script>
+<script src="./js/runner.js"></script>
 <script src="./js/editor.js"></script>
 <script src="./js/rubric.js"></script>
 <script src="./js/judge.js"></script>
+<script src="./js/coach.js"></script>
 <script src="./js/promptBuilder.js"></script>
 <script src="./js/learn.js"></script>
 <script src="./js/app.js"></script>
+<script src="./js/selftest.js"></script>
 </body>
 </html>
