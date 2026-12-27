@@ -1,7 +1,7 @@
 'use strict';
 /* 오늘 할 일(첫 화면), 기초 퀴즈, 단계별 코딩. 계획은 data/plan.json, 문제는 data/basics.json에서 읽습니다. */
 const Learn = (() => {
-  const DAILY = 3; // 하루에 새로 푸는 문제 수
+  const DAILY = 1; // 하루에 새로 푸는 문제 수
   const STAGES = [
     { n: 1, name: '준비 퀴즈', tip: '코드를 쓰기 전에 핵심 하나를 확인합니다.' },
     { n: 2, name: '빈칸 채우기', tip: '코드의 ____ 부분만 채우고 실행해 보세요.' },
@@ -9,6 +9,7 @@ const Learn = (() => {
     { n: 4, name: '백지에서 쓰기', tip: '아래 모양만 보고 처음부터 끝까지 써 보세요. 통과하면 완료되고 7일 뒤에 다시 나옵니다.' },
   ];
   let plan = { weeks: [], prereq: {} };
+  let plans = []; // 고를 수 있는 계획. 첫 번째가 기본(유니티)입니다.
   const find = id => state.problems.find(p => p.id === id);
   const isBasic = p => !!p && (p.mode === 'quiz' || p.mode === 'drill');
   const DIFF_KO = { Easy: '쉬움', Medium: '보통', Hard: '어려움' }, DIFF_N = { Easy: 0, Medium: 1, Hard: 2 };
@@ -22,20 +23,24 @@ const Learn = (() => {
       const res = await fetch('./data/plan.json', { cache: 'no-cache' });
       if (res.ok) plan = await res.json();
     } catch { /* 계획이 없어도 문제 목록은 쓸 수 있습니다 */ }
-    plan.weeks.forEach(w => { w.core = w.core.filter(find); w.more = w.more.filter(find); });
+    plans = [{ id: 'unity', name: '유니티', note: 'C#과 유니티로 게임을 만드는 순서입니다.', weeks: plan.weeks }, ...(plan.plans || [])];
+    plans.forEach(x => x.weeks.forEach(w => { w.core = w.core.filter(find); w.more = w.more.filter(find); }));
   }
 
   // ---------- 무엇을 풀지 정하기 ----------
   const left = w => w.core.filter(id => !seen(id));
+  const active = () => plans.find(x => x.id === Storage.ui.get().plan) || plans[0];
+  // 고른 단계는 계획마다 따로 기억합니다. 기본 계획은 예전 기록과 이어지도록 week를 그대로 씁니다.
+  const weekKey = x => (x.id === 'unity' ? 'week' : `week-${x.id}`);
   function weekIndex() {
-    const picked = Storage.ui.get().week;
-    if (Number.isInteger(picked) && plan.weeks[picked] && left(plan.weeks[picked]).length) return picked;
-    const i = plan.weeks.findIndex(w => left(w).length);
-    return i < 0 ? plan.weeks.length - 1 : i;
+    const { weeks } = active(), picked = Storage.ui.get()[weekKey(active())];
+    if (Number.isInteger(picked) && weeks[picked] && left(weeks[picked]).length) return picked;
+    const i = weeks.findIndex(w => left(w).length);
+    return i < 0 ? weeks.length - 1 : i;
   }
   const dueItems = () => state.problems.filter(p => Storage.isDue(Storage.get(p.id))).sort((a, b) => Storage.get(a.id).due.localeCompare(Storage.get(b.id).due));
   const freshToday = () => state.problems.filter(p => Storage.get(p.id).firstRated === Storage.today()).length;
-  const freshItems = () => (plan.weeks.length ? left(plan.weeks[weekIndex()]).map(find) : []);
+  const freshItems = () => (plan.weeks.length ? left(active().weeks[weekIndex()]).map(find) : []);
   function next(exceptId) {
     return [...dueItems(), ...freshItems()].find(p => p.id !== exceptId) || null;
   }
@@ -51,7 +56,7 @@ const Learn = (() => {
   function renderHome() {
     const el = $('#home');
     if (!plan.weeks.length) { el.innerHTML = '<div class="empty">학습 계획을 읽지 못했습니다. 위의 “문제”에서 바로 풀 수 있습니다.</div>'; return; }
-    const wi = weekIndex(), w = plan.weeks[wi], due = dueItems(), did = freshToday();
+    const cur = active(), wi = weekIndex(), due = dueItems(), did = freshToday();
     const fresh = freshItems().slice(0, Math.max(0, DAILY - did));
     const first = due[0] || fresh[0] || next(), any = Object.values(Storage.all()).some(e => e && e.status);
     const finished = !due.length && !fresh.length;
@@ -68,8 +73,10 @@ const Learn = (() => {
       </section>
       <section class="plan">
         <h2>학습 계획</h2>
+        ${plans.length > 1 ? `<div class="row-btns" role="group" aria-label="학습 계획 고르기">${plans.map(x => `<button type="button" class="chip" data-plan="${esc(x.id)}" aria-pressed="${x === cur}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+        <p>${esc(cur.note)}</p>
         <p class="muted small">순서대로 진행됩니다. 다른 단계를 먼저 하고 싶으면 펼쳐서 “여기부터 하기”를 누르세요.</p>
-        ${plan.weeks.map((x, i) => {
+        ${cur.weeks.map((x, i) => {
           const done = x.core.length - left(x).length;
           return `<details class="week${i === wi ? ' now' : ''}"${i === wi ? ' open' : ''}><summary><span class="week-n">${esc(x.name)}</span><span class="week-t">${esc(x.title)}</span><span class="num small muted">${done === x.core.length ? '끝냄' : `${done}/${x.core.length}`}</span></summary>
             <p>${esc(x.goal)}</p><p class="apply"><b>프로젝트에서</b> ${esc(x.project)}</p>
@@ -172,7 +179,8 @@ const Learn = (() => {
   }
   /* 처리했으면 true */
   function click(d) {
-    if (d.week !== undefined) { Storage.ui.set({ ...Storage.ui.get(), week: +d.week }); renderHome(); window.scrollTo(0, 0); $('#pane-home').scrollTop = 0; return true; }
+    if (d.plan) { Storage.ui.set({ ...Storage.ui.get(), plan: d.plan }); renderHome(); $(`#home [data-plan="${d.plan}"]`).focus(); return true; }
+    if (d.week !== undefined) { Storage.ui.set({ ...Storage.ui.get(), [weekKey(active())]: +d.week }); renderHome(); window.scrollTo(0, 0); $('#pane-home').scrollTop = 0; return true; }
     if (d.interview !== undefined) { const p = interview(); if (p) openProblem(p.id); return true; }
     const p = current();
     if (d.next !== undefined && p && p.bridge && find(p.bridge)) { Editor.flush(); openProblem((bridgesOf(p.bridge).find(x => x !== p && !seen(x.id)) || find(p.bridge)).id); return true; }

@@ -112,9 +112,12 @@ const planFile = path.join(root, 'data/plan.json');
 if (!ONLY && fs.existsSync(planFile)) {
   const all = new Set(ids);
   for (const f of fs.readdirSync(path.join(root, 'data')).filter(f => /^track\d+_/.test(f))) JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8')).problems.forEach(p => all.add(p.id));
-  const used = new Set(), plan = JSON.parse(fs.readFileSync(planFile, 'utf8'));
-  for (const w of plan.weeks) for (const id of [...w.core, ...w.more]) { if (!all.has(id)) fail(`plan.json: 없는 문제 ${id}`); if (used.has(id)) fail(`plan.json: 두 번 나온 문제 ${id}`); used.add(id); }
+  const planned = new Set(), plan = JSON.parse(fs.readFileSync(planFile, 'utf8'));
+  for (const x of [{ name: '유니티', weeks: plan.weeks }, ...(plan.plans || [])]) {
+    const used = new Set(); // 같은 문제가 다른 계획에 나오는 것은 괜찮습니다.
+    for (const w of x.weeks) for (const id of [...w.core, ...w.more]) { if (!all.has(id)) fail(`plan.json(${x.name}): 없는 문제 ${id}`); if (used.has(id)) fail(`plan.json(${x.name}): 두 번 나온 문제 ${id}`); used.add(id); planned.add(id); }
+  }
   for (const p of problems) if (p.bridge && (!all.has(p.bridge) || ids.has(p.bridge))) fail(`${p.id}: 없는 실전 문제 ${p.bridge}`);
-  for (const p of problems) if (!used.has(p.id) && !p.bridge) console.log(`  계획에 없는 기초 문제: ${p.id}`);
+  for (const p of problems) if (!planned.has(p.id) && !p.bridge) console.log(`  계획에 없는 기초 문제: ${p.id}`);
 }
 console.log(`data/basics.json 생성: 퀴즈 ${units.length}세트(${units.reduce((a, u) => a + u.quiz.length, 0)}문항) · 단계별 코딩 ${drills.length}개(중간 단계 ${drills.filter(d => d.bridge).length}개)`);
