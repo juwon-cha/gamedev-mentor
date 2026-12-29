@@ -159,7 +159,7 @@ const Learn = (() => {
       ${n === 4 ? `<section class="sec"><h3>만들 모양</h3>${codeBlock(p.signature, p.language)}</section>` : ''}
       ${n > 1 ? '<button type="button" class="btn primary wide only-mobile" data-mnav="work">코드 쓰기</button>' : ''}
       ${justPassed && n > 1 ? `<div class="why ok"><b>${n}단계 통과</b><p>${n < 4 ? '이어서 다음 단계에 도전하거나, 내일 이어서 해도 됩니다.' : `다음 복습은 ${dueDate(e.due)}입니다.`}</p></div><div class="row-btns">${n < 4 ? `<button type="button" class="btn primary" data-stage="${n + 1}">${STAGES[n].name}로</button>` : `<button type="button" class="btn primary" data-next>${target ? (sibs.some(x => x !== p && !seen(x.id)) ? '다음 중간 단계' : '실전 문제에 도전') : '다음 할 일'}</button>`}</div>` : ''}
-      ${show ? `<section class="sec reveal solution"><h3>정답 코드</h3>${codeBlock(p.solutionCode, p.language)}</section>` : n > 2 ? '<button type="button" class="btn danger-soft wide" data-reveal="solution">정답 코드 보기</button>' : ''}
+      ${show ? `<details class="reveal solution" data-exp="solution"${expandFor(p.id).has('solution') ? ' open' : ''}><summary><b>정답 코드</b></summary>${codeBlock(p.solutionCode, p.language)}</details>` : n > 2 ? '<button type="button" class="btn danger-soft wide" data-reveal="solution">정답 코드 보기</button>' : ''}
       ${p.unity && (show || passed.length) ? `<section class="sec concept"><h3>${p.language === 'cpp' ? '더 알기' : '실제로 쓸 때'}</h3>${md(p.unity)}</section>` : ''}
       ${unit ? `<details class="sec"><summary>개념 다시 보기: ${esc(unit.title)}</summary>${md(unit.concept)}${links(p)}</details>` : ''}`;
   }
@@ -173,6 +173,7 @@ const Learn = (() => {
   function redraw() { renderList(); renderProblem(); renderWork(); }
   function setStage(p, n, patch) {
     Editor.flush();
+    expandFor(p.id).delete('solution'); // 앞 단계에서 펼친 정답이 다음 단계에 그대로 보이지 않게 접는다. 본 기록(reveal.solution)은 남는다.
     Storage.update(p.id, { stage: n, judge: null, ...patch });
     redraw(); $('#pane-problem').scrollTop = 0;
     if (document.body.dataset.mpane === 'work') setMobilePane('problem');
@@ -213,7 +214,7 @@ const Learn = (() => {
   function judged(p) {
     const e = Storage.get(p.id), n = stageOf(e);
     Storage.update(p.id, { passed: [...new Set([...(e.passed || []), n])] });
-    if (n === 4) Storage.rate(p.id, e.reveal.solution ? 'unsure' : 'done');
+    if (n === 4) { Storage.rate(p.id, e.reveal.solution ? 'unsure' : 'done'); expandFor(p.id).add('solution'); }
     renderList(); renderProblem(); renderWork();
     toast(n === 4 ? `백지에서 완성했습니다 · 다음 복습 ${dueDate(Storage.get(p.id).due)}` : `${n}단계를 통과했습니다`);
   }
