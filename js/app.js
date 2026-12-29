@@ -64,7 +64,7 @@ function download(name, text) {
 // ---------- markdown + 구문 강조 (외부 라이브러리 없이 오프라인 동작) ----------
 const KEYWORDS = new Set('abstract as async await base bool break case catch char class const continue default delegate do double else enum event explicit extern false finally fixed float for foreach if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sealed short sizeof static string struct switch this throw true try typeof uint ulong using var virtual void volatile while yield get set where auto constexpr delete friend inline mutable noexcept nullptr template typename typedef union unsigned signed final include define ifdef ifndef endif pragma'.split(' '));
 function highlight(code) {
-  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(\d[\w.]*)\b|\b([A-Za-z_]\w*)\b/g;
+  const re = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(\d[\w.]*)\b|\b([A-Za-z_]\w*)\b/g;
   let out = '', last = 0, m;
   while ((m = re.exec(code))) {
     out += esc(code.slice(last, m.index)); last = re.lastIndex;

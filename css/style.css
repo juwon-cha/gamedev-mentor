@@ -280,6 +280,19 @@ details > :not(summary) { margin-top: 6px; }
 .editor.code { background: var(--code-bg); }
 .gutter { margin: 0; padding: 12px 8px 12px 10px; font: .86rem/1.6 var(--mono); color: var(--tk-com); text-align: right; user-select: none; overflow: hidden; min-width: 2.8em; flex: none; }
 .editor.code textarea { font: .86rem/1.6 var(--mono); background: transparent; color: var(--code-ink); padding: 12px 12px 12px 4px; tab-size: 4; white-space: pre; overflow: auto; overflow-wrap: normal; }
+.editor-area { position: relative; display: flex; flex: 1; min-width: 0; overflow: hidden; }
+.editor-paint { display: none; }
+.editor.code .editor-paint { display: block; position: absolute; inset: 0; margin: 0; padding: 0; border: 0; overflow: hidden; pointer-events: none; }
+/* 입력칸과 글꼴·여백이 같아야 글자가 정확히 겹칩니다. */
+.editor-paint code { display: block; width: max-content; padding: 12px 12px 12px 4px; font: .86rem/1.6 var(--mono); background: none; border-radius: 0; color: var(--code-ink); tab-size: 4; white-space: pre; overflow-wrap: normal; will-change: transform; }
+.editor-paint span { font-style: normal; font-weight: inherit; }
+.editor.code .editor-area textarea { position: relative; color: transparent; caret-color: var(--code-ink); }
+.editor.code .editor-area textarea::placeholder { color: var(--tk-com); opacity: 1; }
+.editor.code .editor-area textarea::selection { color: transparent; background: rgba(110, 150, 255, .35); }
+@media (forced-colors: active) {
+  .editor.code .editor-paint { display: none; }
+  .editor.code .editor-area textarea { color: CanvasText; }
+}
 .rate { display: flex; flex-direction: column; gap: 8px; }
 .rate-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .rate-btns .btn { padding-inline: 6px; font-size: .86rem; }
