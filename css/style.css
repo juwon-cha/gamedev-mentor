@@ -360,6 +360,7 @@ dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--s
 dialog::backdrop { background: rgba(0,0,0,.55); }
 .dlg { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .dlg textarea { font: .78rem/1.5 var(--mono); }
+.update-bar { position: fixed; left: 50%; top: calc(var(--top-h) + 12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 60; max-width: calc(100% - 32px); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: .9rem; z-index: 60; max-width: calc(100% - 32px); text-align: center; }
 
 /* tablet: split view, list as drawer */

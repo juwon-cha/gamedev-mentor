@@ -688,5 +688,17 @@ document.addEventListener('visibilitychange', () => {
     if (ids.includes(state.currentId) && document.activeElement !== $('#answer') && document.activeElement !== $('#memo')) { renderProblem(); renderWork(); }
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { Editor.flush(); Sync.flush(); } });
-  if (!Platform.artifact && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { /* 캐시 없이도 동작 */ });
+  if (!Platform.artifact && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    const had = !!navigator.serviceWorker.controller; // 첫 방문 때는 안내하지 않음
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!had || $('#update')) return;
+      const b = document.createElement('button');
+      b.id = 'update'; b.type = 'button'; b.className = 'btn primary update-bar'; b.textContent = '사이트가 업데이트됐습니다 · 새로고침';
+      b.addEventListener('click', () => { Editor.flush(); location.reload(); });
+      document.body.appendChild(b);
+    });
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => { /* 오프라인 */ }); });
+    }).catch(() => { /* 캐시 없이도 동작 */ });
+  }
 })();
