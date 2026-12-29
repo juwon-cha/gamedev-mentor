@@ -545,7 +545,7 @@ document.addEventListener('click', e => {
     else if (d.reveal === 'solution') {
       return Platform.ask(p.mode === 'interview' ? '모범 답안을 볼까요? 먼저 내 답변을 적어 두는 것을 권합니다.' : '정답과 해설을 볼까요? 한 번 보면 스스로 찾는 연습 효과가 줄어듭니다.', '보기').then(ok => {
         if (!ok || current() !== p) return;
-        Storage.update(p.id, { reveal: { ...Storage.get(p.id).reveal, solution: true } }); renderProblem();
+        Storage.update(p.id, { reveal: { ...Storage.get(p.id).reveal, solution: true } }); open.add('solution'); renderProblem();
       });
     }
     Storage.update(p.id, { reveal: r });
