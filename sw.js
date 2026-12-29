@@ -2,7 +2,7 @@
    네트워크 우선이라 문제를 추가해 push하면 다음 접속 때 바로 반영되고, 오프라인일 때만 캐시를 씁니다.
    GitHub Pages는 파일을 10분 동안 브라우저에 보관하게 하므로, no-cache로 매번 새 파일인지 서버에 확인합니다(안 바뀌었으면 304라 가볍습니다).
    배포할 때 CACHE 번호를 올리면, 이미 열려 있는 탭에도 새 버전 안내가 뜹니다. */
-const CACHE = 'gdm-v15';
+const CACHE = 'gdm-v16';
 const SHELL = [
   './', './index.html', './css/style.css',
   './js/platform.js', './js/storage.js', './js/sync.js', './js/runner.js', './js/editor.js', './js/rubric.js', './js/judge.js', './js/coach.js', './js/promptBuilder.js', './js/learn.js', './js/app.js', './js/selftest.js',
